@@ -183,7 +183,7 @@ BASE_DEFAULT_CONFIG = dict(
 
     # ===== Engine Core config =====
     # If true pop a window to render
-    use_render=False,
+    use_render=True,
     # (width, height), if set to None, it will be automatically determined
     window_size=(1200, 900),
     # Physics world step is 0.02s and will be repeated for decision_repeat times per env.step()

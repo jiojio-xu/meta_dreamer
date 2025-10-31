@@ -55,7 +55,7 @@ class MetaDriveLaneKeeping(embodied.Env):
         # Use the correct MetaDrive configuration approach
         config = dict(
             # Basic environment settings
-            use_render=use_render,  # 根据上面的逻辑决定是否渲染
+            use_render=True,  # 根据上面的逻辑决定是否渲染
             num_scenarios=1000,
             start_seed=0,
             horizon=length,
@@ -451,7 +451,16 @@ class MetaDriveLaneKeeping(embodied.Env):
             'is_last': done,
             'is_terminal': done and info.get('crash', False),
         }
-        
+        # 仿照atari.py保存“想象帧”到result文件夹
+        if not is_first and not done:
+            try:
+                from PIL import Image
+                save_dir = r'D:\学习\智能驾驶训练集生成\Prj_worldmoudle\result'
+                os.makedirs(save_dir, exist_ok=True)
+                fname = os.path.join(save_dir, f'imagine_{self._total_steps:06d}.png')
+                Image.fromarray(image).save(fname)
+            except Exception as e:
+                print(f"[Save Image] Failed: {e}")
         return observation
 
     def render(self):
