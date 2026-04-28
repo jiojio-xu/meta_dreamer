@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<net version="1.9">
+  <location netOffset="0,0" convBoundary="-10,0,220,10" origBoundary="-10,0,220,10" />
+  <node id="main_start" x="220.00" y="1.88" type="priority" />
+  <node id="main_end" x="-10.00" y="1.88" type="priority" />
+  <node id="ramp_start" x="35.00" y="6.41" type="priority" />
+  <node id="merge" x="10.00" y="5.62" type="zipper" />
+  <edge id="main_pre" from="main_start" to="merge" priority="3" numLanes="2" speed="33.33">
+    <lane id="main_pre_0" index="0" speed="33.33" width="3.75" />
+    <lane id="main_pre_1" index="1" speed="33.33" width="3.75" />
+  </edge>
+  <edge id="main_post" from="merge" to="main_end" priority="3" numLanes="2" speed="33.33">
+    <lane id="main_post_0" index="0" speed="33.33" width="3.75" />
+    <lane id="main_post_1" index="1" speed="33.33" width="3.75" />
+  </edge>
+  <edge id="ramp" from="ramp_start" to="merge" priority="3" numLanes="1" speed="16.67" shape="165.00,9.59 155.00,9.18 145.00,8.83 135.00,8.65 125.00,8.58 115.00,8.55 105.00,8.38 95.00,8.10 85.00,8.65 75.00,8.55 65.00,8.36 55.00,8.10 45.00,7.87 35.00,7.91 33.93,7.81 31.09,7.55 27.09,7.19 22.50,6.77 17.91,6.35 13.91,5.98 11.07,5.72 10.00,5.62">
+    <lane id="ramp_0" index="0" speed="16.67" width="3.00" />
+  </edge>
+  <connection from="ramp" to="main_post" fromLane="0" toLane="1" pass="1" />
+</net>
