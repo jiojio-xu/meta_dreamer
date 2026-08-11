@@ -1,7 +1,7 @@
 """
-Offline Dataset: Loads pre-collected exiD .npz files for world model training.
+Offline Dataset: Loads pre-collected exiD data for world model training.
 
-Each .npz contains:
+支持两种兼容格式：旧版单个 NPZ，或同名的轻量 NPZ + MP4。每个 NPZ 包含：
   bev_images:   (T, H, W, 3) uint8  — BEV RGB images
   actions:      (T, 2) float32       — [steering, throttle]
   rewards:      (T,)  float32        — heuristic reward
@@ -66,10 +66,14 @@ class OfflineDataset:
             print("[OfflineDataset] WARNING: return_phase_labels=True but no merge_endpoints_path; "
                   "falling back to per-trajectory merge_frame_idx from npz")
 
-        # Scan all npz files
-        self._file_list = sorted(glob.glob(
-            os.path.join(data_dir, "**", "track*.npz"), recursive=True
-        ))
+        # 只扫描主轨迹，排除 trackN_surrounding.npz sidecar。
+        self._file_list = [
+            path
+            for path in sorted(glob.glob(
+                os.path.join(data_dir, "**", "track*.npz"), recursive=True
+            ))
+            if not path.endswith("_surrounding.npz")
+        ]
         if not self._file_list:
             raise FileNotFoundError(f"No track*.npz found under {data_dir}")
 
@@ -79,12 +83,15 @@ class OfflineDataset:
         print(f"[OfflineDataset] {len(self._file_list)} files found")
         print(f"[OfflineDataset] File sample: {self._file_list[0]}")
 
+        # 元数据和视频解码器分别使用 LRU 缓存。视频缓存仅在新格式下启用。
+        self._cache = {}
+        self._cache_q = deque(maxlen=cache_size)
+        self._video_cache = {}
+        self._video_cache_q = deque(maxlen=cache_size)
+
         if preload:
             self._preload_all()
         else:
-            # File cache (LRU via deque)
-            self._cache = {}
-            self._cache_q = deque(maxlen=cache_size)
             self._preloaded = None
 
     def _compute_geometric_merge_frame(self, positions):
@@ -132,18 +139,19 @@ class OfflineDataset:
         t0 = time.time()
         self._preloaded = []
         skipped = 0
-        for fpath in self._file_list:
+        for fidx, fpath in enumerate(self._file_list):
             try:
                 data = dict(np.load(fpath))
                 T = data["actions"].shape[0]
                 if T < self.seq_len + 1:
                     skipped += 1
                     continue
-                # Pre-process BEV images: resize to target, store as uint8 for RAM
-                bev = torch.from_numpy(data["bev_images"].copy()).permute(0, 3, 1, 2).float()
+                # 预处理 BEV：旧格式从 NPZ 读取，新格式顺序解码完整视频。
+                bev_images = self._read_bev_sequence(fidx, data, 0, T - 1)
+                bev = torch.from_numpy(bev_images).permute(0, 3, 1, 2).float()
                 H, W = bev.shape[-2], bev.shape[-1]
+                size = min(H, W)
                 if H != W:
-                    size = min(H, W)
                     dh = (H - size) // 2
                     dw = (W - size) // 2
                     bev = bev[:, :, dh:dh + size, dw:dw + size]
@@ -193,6 +201,8 @@ class OfflineDataset:
         self._preload_lengths = [d["actions"].shape[0] for d in self._preloaded]
         total_frames = sum(self._preload_lengths)
         mem_mb = sum(d["bev"].numel() for d in self._preloaded) / 1e6  # uint8 = 1 byte/element
+        # 图片已进入内存，关闭预加载期间使用的 NPZ/视频文件句柄。
+        self.close()
         print(f"[OfflineDataset] Preloaded {len(self._preloaded)} files "
               f"({total_frames} frames, ~{mem_mb:.0f}MB) in {time.time()-t0:.1f}s "
               f"(skipped {skipped})")
@@ -231,6 +241,88 @@ class OfflineDataset:
         self._cache_q.append(fidx)
         return data
 
+    @staticmethod
+    def _metadata_scalar(data, key, default=None):
+        if key not in data:
+            return default
+        value = data[key]
+        return value.item() if getattr(value, "ndim", 1) == 0 else value
+
+    def _video_path(self, fidx, data):
+        metadata_path = self._file_list[fidx]
+        video_name = self._metadata_scalar(data, "video_file", None)
+        if isinstance(video_name, bytes):
+            video_name = video_name.decode("utf-8")
+        if video_name:
+            video_path = str(video_name)
+            if not os.path.isabs(video_path):
+                video_path = os.path.join(os.path.dirname(metadata_path), video_path)
+        else:
+            video_path = os.path.splitext(metadata_path)[0] + ".mp4"
+        return video_path
+
+    def _get_video_capture(self, fidx, data):
+        """取得可随机定位的 OpenCV 视频解码器，并按 LRU 回收文件句柄。"""
+        if fidx in self._video_cache:
+            return self._video_cache[fidx]
+
+        import cv2
+
+        video_path = self._video_path(fidx, data)
+        capture = cv2.VideoCapture(video_path)
+        if not capture.isOpened():
+            capture.release()
+            raise RuntimeError(f"无法打开 BEV 视频：{video_path}")
+        if len(self._video_cache_q) >= self.cache_size:
+            old = self._video_cache_q.popleft()
+            self._video_cache.pop(old).release()
+        self._video_cache[fidx] = capture
+        self._video_cache_q.append(fidx)
+        return capture
+
+    def _read_video_frames(self, fidx, data, start, end):
+        """按闭区间 [start, end] 解码 RGB 帧。GOP=25 时最多回溯约一秒。"""
+        import cv2
+
+        capture = self._get_video_capture(fidx, data)
+        capture.set(cv2.CAP_PROP_POS_FRAMES, int(start))
+        frames = []
+        for frame_index in range(start, end + 1):
+            ok, frame_bgr = capture.read()
+            if not ok:
+                raise RuntimeError(
+                    f"视频解码失败：{self._video_path(fidx, data)} 第 {frame_index} 帧"
+                )
+            frames.append(cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB))
+        return np.stack(frames)
+
+    def _read_bev_sequence(self, fidx, data, start, end):
+        if "bev_images" in data:
+            return np.ascontiguousarray(data["bev_images"][start:end + 1])
+        storage = self._metadata_scalar(data, "bev_storage", "")
+        if storage not in ("h264_video", "hevc_video"):
+            raise KeyError(
+                f"{self._file_list[fidx]} 既没有 bev_images，也不是受支持的视频格式"
+            )
+        return self._read_video_frames(fidx, data, start, end)
+
+    def close(self):
+        for data in self._cache.values():
+            if hasattr(data, "close"):
+                data.close()
+        self._cache.clear()
+        self._cache_q.clear()
+        for capture in self._video_cache.values():
+            capture.release()
+        self._video_cache.clear()
+        self._video_cache_q.clear()
+
+    def __del__(self):
+        try:
+            self.close()
+        except Exception:
+            pass
+
     def sample(self, batch_size):
         """Sample random sequences. Uses preloaded data if available (fast)."""
         if self.preload:
@@ -265,7 +357,7 @@ class OfflineDataset:
             data = self._load_file(fidx)
 
             # Extract sequence: need seq_len+1 frames (obs at t and t+1)
-            bev_seq = data["bev_images"][start:end + 1]      # (seq_len+1, H, W, 3)
+            bev_seq = self._read_bev_sequence(fidx, data, start, end)
             act_seq = data["actions"][start:end]              # (seq_len, 2)
             rew_seq = data["rewards"][start:end]              # (seq_len,)
             don_seq = data["dones"][start:end]                # (seq_len,)
@@ -275,8 +367,8 @@ class OfflineDataset:
 
             # Center-crop to square to preserve aspect ratio
             H, W = bev_tensor.shape[-2], bev_tensor.shape[-1]
+            size = min(H, W)
             if H != W:
-                size = min(H, W)
                 dh = (H - size) // 2
                 dw = (W - size) // 2
                 bev_tensor = bev_tensor[:, :, dh:dh + size, dw:dw + size]
@@ -462,15 +554,22 @@ def load_all_episodes(data_dir, bev_size=64):
     Load all episodes at once into memory (for small datasets or debugging).
     Returns list of (obs, actions, rewards, dones) tensors.
     """
-    loader = OfflineDataset(data_dir, bev_size=bev_size, seq_len=1, cache_size=256)
+    loader = OfflineDataset(data_dir, bev_size=bev_size, seq_len=1, cache_size=2)
     episodes = []
-    for fpath in sorted(loader._file_list):
+    for fidx, fpath in enumerate(loader._file_list):
         try:
-            data = dict(np.load(fpath))
+            data = loader._load_file(fidx)
             T = data["actions"].shape[0]
             if T < 2:
                 continue
-            bev_tensor = torch.from_numpy(data["bev_images"]).permute(0, 3, 1, 2).float() / 255.0  # (T, 3, H, W)
+            bev_images = loader._read_bev_sequence(fidx, data, 0, T - 1)
+            bev_tensor = torch.from_numpy(bev_images).permute(0, 3, 1, 2).float() / 255.0
+            H, W = bev_tensor.shape[-2:]
+            if H != W:
+                size = min(H, W)
+                dh = (H - size) // 2
+                dw = (W - size) // 2
+                bev_tensor = bev_tensor[:, :, dh:dh + size, dw:dw + size]
             if bev_tensor.shape[-1] != bev_size:
                 bev_tensor = F.interpolate(
                     bev_tensor, size=(bev_size, bev_size),
