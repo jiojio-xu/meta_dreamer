@@ -3,3 +3,4 @@ from .encoder import BEVEncoder, BEVDecoder
 from .rssm import RSSM, MLPPredictor
 from .world_model import WorldModel
 from .actor_critic import Actor, Critic, Symlog
+from .decision_head import CandidateDecisionHead, decision_head_loss

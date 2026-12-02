@@ -1,0 +1,4 @@
+2021.05.12.22.28.35_veh-35_00620_01164	us-nv-las-vegas-strip	hit=15	right=1	left=1	frames=1088
+2021.05.12.23.36.44_veh-35_01133_01535	us-nv-las-vegas-strip	hit=13	right=1	left=1	frames=804
+2021.06.08.14.35.24_veh-26_02555_03004	us-nv-las-vegas-strip	hit=13	right=1	left=1	frames=895
+2021.07.09.17.06.37_veh-35_00258_00748	us-nv-las-vegas-strip	hit=26	right=1	left=1	frames=980

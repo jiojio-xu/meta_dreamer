@@ -1,0 +1,211 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="960" viewBox="0 0 1800 960">
+<defs>
+<style>text{font-family:Inter,Arial,sans-serif}.small{font-size:16px;fill:#334155}.mid{font-size:20px;font-weight:700;fill:#0b1f45}</style>
+</defs>
+<rect width="1800" height="960" fill="#ffffff"/>
+<text x="900.0" y="58.0" font-size="48" font-weight="900" fill="#0b1f45" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >Decoder-Free World Model for Highway Merge</text>
+<rect x="24" y="92" width="370" height="520" rx="16" fill="#fbfdff" stroke="#0b1f45" stroke-width="3" />
+<rect x="468" y="92" width="430" height="520" rx="16" fill="#fbfdff" stroke="#0f766e" stroke-width="3" />
+<rect x="972" y="92" width="430" height="520" rx="16" fill="#fbfdff" stroke="#f97316" stroke-width="3" />
+<rect x="1470" y="92" width="306" height="520" rx="16" fill="#fbfdff" stroke="#0b1f45" stroke-width="3" />
+<circle cx="78" cy="140" r="28" fill="#0b1f45"/>
+<text x="78.0" y="150.0" font-size="30" font-weight="800" fill="white" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >1</text>
+<text x="231.0" y="134.0" font-size="26" font-weight="800" fill="#0b1f45" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >Data Construction</text>
+<text x="231.0" y="165.0" font-size="26" font-weight="800" fill="#0b1f45" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" ></text>
+<circle cx="522" cy="140" r="28" fill="#0f766e"/>
+<text x="522.0" y="150.0" font-size="30" font-weight="800" fill="white" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >2</text>
+<text x="705.0" y="134.0" font-size="26" font-weight="800" fill="#0f766e" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >Decoder-Free</text>
+<text x="705.0" y="165.0" font-size="26" font-weight="800" fill="#0f766e" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >World Model</text>
+<circle cx="1026" cy="140" r="28" fill="#f97316"/>
+<text x="1026.0" y="150.0" font-size="30" font-weight="800" fill="white" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >3</text>
+<text x="1209.0" y="134.0" font-size="26" font-weight="800" fill="#f97316" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >Online Policy</text>
+<text x="1209.0" y="165.0" font-size="26" font-weight="800" fill="#f97316" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >Learning</text>
+<circle cx="1524" cy="140" r="28" fill="#0b1f45"/>
+<text x="1524.0" y="150.0" font-size="30" font-weight="800" fill="white" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >4</text>
+<text x="1645.0" y="134.0" font-size="26" font-weight="800" fill="#0b1f45" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >Closed-Loop</text>
+<text x="1645.0" y="165.0" font-size="26" font-weight="800" fill="#0b1f45" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >Evaluation</text>
+<line x1="408" y1="202" x2="436.0" y2="202.0" stroke="#0b1f45" stroke-width="6" stroke-linecap="round"/><polygon points="454.0,202.0 436.0,212.0 436.0,192.0" fill="#0b1f45"/>
+<line x1="914" y1="202" x2="942.0" y2="202.0" stroke="#0b1f45" stroke-width="6" stroke-linecap="round"/><polygon points="960.0,202.0 942.0,212.0 942.0,192.0" fill="#0b1f45"/>
+<line x1="1418" y1="202" x2="1440.0" y2="202.0" stroke="#0b1f45" stroke-width="6" stroke-linecap="round"/><polygon points="1458.0,202.0 1440.0,212.0 1440.0,192.0" fill="#0b1f45"/>
+<rect x="40" y="170" width="338" height="110" rx="8" fill="#ffffff" stroke="#0b1f45" stroke-width="1.8" />
+<rect x="40" y="302" width="338" height="110" rx="8" fill="#ffffff" stroke="#0b1f45" stroke-width="1.8" />
+<rect x="40" y="434" width="338" height="110" rx="8" fill="#ffffff" stroke="#0b1f45" stroke-width="1.8" />
+<rect x="76" y="204" width="34" height="16" rx="5" fill="#0f766e" stroke="#0b1f45" stroke-width="1.4"/>
+<line x1="118" y1="212" x2="302" y2="246" stroke="#0f766e" stroke-width="3" stroke-dasharray="8 8" fill="none"/>
+<rect x="76" y="232" width="34" height="16" rx="5" fill="#f97316" stroke="#0b1f45" stroke-width="1.4"/>
+<line x1="118" y1="240" x2="302" y2="246" stroke="#f97316" stroke-width="3" stroke-dasharray="8 8" fill="none"/>
+<rect x="76" y="260" width="34" height="16" rx="5" fill="#2563eb" stroke="#0b1f45" stroke-width="1.4"/>
+<line x1="118" y1="268" x2="302" y2="246" stroke="#2563eb" stroke-width="3" stroke-dasharray="8 8" fill="none"/>
+<path d="M286,222 C332,214 356,199 386,166" stroke="#111827" stroke-width="2" fill="none" stroke-dasharray="10 9"/>
+<path d="M286,274 C332,286 356,299 386,332" stroke="#111827" stroke-width="2" fill="none" stroke-dasharray="10 9"/>
+<text x="250.0" y="228.0" font-size="18" font-weight="800" fill="#0b1f45" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >exiD UAV Tracks</text>
+<text x="278.0" y="294.0" font-size="15" font-weight="800" fill="#0b1f45" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >UAV</text>
+<path d="M90,352 C145,330 215,330 324,318 M90,372 L326,372 M90,392 C156,392 220,410 326,430" fill="none" stroke="#111827" stroke-width="2"/>
+<path d="M236,346 L300,318 L282,374 z" fill="#7cc7a5" stroke="#475569"/>
+<text x="214.0" y="394.0" font-size="19" font-weight="800" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >Lanelet2 / OpenDRIVE</text>
+<image href="video_strips/gt_2s.png" x="76" y="480" width="82" height="82" preserveAspectRatio="xMidYMid slice"/>
+<image href="video_strips/gt_6s.png" x="168" y="480" width="82" height="82" preserveAspectRatio="xMidYMid slice"/>
+<image href="video_strips/gt_10s.png" x="260" y="480" width="82" height="82" preserveAspectRatio="xMidYMid slice"/>
+<text x="118.0" y="464.0" font-size="15" font-weight="600" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >MetaDrive BEV Episodes</text>
+<text x="76.0" y="586.0" font-size="15" font-weight="500" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >t</text>
+<text x="338.0" y="586.0" font-size="15" font-weight="500" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >T</text>
+<line x1="94" y1="580" x2="332.0" y2="580.0" stroke="#0b1f45" stroke-width="6" stroke-linecap="round"/><polygon points="350.0,580.0 332.0,590.0 332.0,570.0" fill="#0b1f45"/>
+<rect x="486" y="174" width="394" height="68" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.8" />
+<text x="798.0" y="216.0" font-size="18" font-weight="700" fill="#111827" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >CNN Encoder</text>
+<rect x="486" y="257" width="394" height="68" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.8" />
+<text x="798.0" y="299.0" font-size="18" font-weight="700" fill="#111827" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >RSSM Latent State</text>
+<rect x="486" y="340" width="394" height="68" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.8" />
+<text x="798.0" y="382.0" font-size="18" font-weight="700" fill="#111827" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >Barlow Off-Diag</text>
+<rect x="486" y="423" width="394" height="68" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.8" />
+<text x="798.0" y="465.0" font-size="18" font-weight="700" fill="#111827" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >SIGReg on Deter / Logits</text>
+<rect x="486" y="506" width="394" height="68" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.8" />
+<text x="798.0" y="548.0" font-size="18" font-weight="700" fill="#111827" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >Phase / Traj Heads</text>
+<g transform="translate(514 194)"><rect width="60" height="38" fill="#94a3b8"/><rect x="10" y="-8" width="60" height="38" fill="#64748b"/><rect x="20" y="-16" width="60" height="38" fill="#475569"/></g>
+<rect x="640" y="166" width="18" height="52" fill="#0f766e"/>
+<rect x="668" y="174" width="18" height="44" fill="#0f766e"/>
+<rect x="696" y="184" width="18" height="34" fill="#0f766e"/>
+<rect x="724" y="196" width="18" height="22" fill="#0f766e"/>
+<path d="M520,294 C570,278 640,278 712,294" fill="none" stroke="#111827" stroke-width="2"/>
+<circle cx="530" cy="294" r="10" fill="white" stroke="#111827" stroke-width="2"/>
+<circle cx="580" cy="294" r="10" fill="white" stroke="#111827" stroke-width="2"/>
+<circle cx="708" cy="294" r="10" fill="white" stroke="#111827" stroke-width="2"/>
+<rect x="548" y="354" width="12" height="12" fill="#111827" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="561" y="354" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="574" y="354" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="587" y="354" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="600" y="354" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="613" y="354" width="12" height="12" fill="#111827" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="548" y="367" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="561" y="367" width="12" height="12" fill="#111827" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="574" y="367" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="587" y="367" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="600" y="367" width="12" height="12" fill="#111827" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="613" y="367" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="548" y="380" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="561" y="380" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="574" y="380" width="12" height="12" fill="#111827" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="587" y="380" width="12" height="12" fill="#111827" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="600" y="380" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="613" y="380" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="548" y="393" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="561" y="393" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="574" y="393" width="12" height="12" fill="#111827" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="587" y="393" width="12" height="12" fill="#111827" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="600" y="393" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="613" y="393" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="548" y="406" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="561" y="406" width="12" height="12" fill="#111827" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="574" y="406" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="587" y="406" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="600" y="406" width="12" height="12" fill="#111827" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="613" y="406" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="548" y="419" width="12" height="12" fill="#111827" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="561" y="419" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="574" y="419" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="587" y="419" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="600" y="419" width="12" height="12" fill="#e5e7eb" stroke="#94a3b8" stroke-width=".5"/>
+<rect x="613" y="419" width="12" height="12" fill="#111827" stroke="#94a3b8" stroke-width=".5"/>
+<line x1="646" y1="394" x2="702.0" y2="394.0" stroke="#111827" stroke-width="6" stroke-linecap="round"/><polygon points="720.0,394.0 702.0,404.0 702.0,384.0" fill="#111827"/>
+<rect x="522" y="468" width="12" height="34" fill="#0f766e"/>
+<rect x="544" y="486" width="12" height="16" fill="#64748b"/>
+<rect x="566" y="476" width="12" height="26" fill="#a3a85a"/>
+<rect x="588" y="454" width="12" height="48" fill="#0f766e"/>
+<rect x="610" y="492" width="12" height="10" fill="#64748b"/>
+<circle cx="524" cy="560" r="8" fill="#f97316"/>
+<circle cx="550" cy="560" r="8" fill="#0f766e"/>
+<circle cx="576" cy="560" r="8" fill="#2563eb"/>
+<circle cx="602" cy="560" r="8" fill="#64748b"/>
+<path d="M640,570 C680,548 724,544 764,532" fill="none" stroke="#0f766e" stroke-width="3"/><path d="M640,584 C682,570 724,568 764,558" fill="none" stroke="#f97316" stroke-width="3" stroke-dasharray="7 7"/>
+<rect x="992" y="174" width="390" height="78" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="1.8" />
+<text x="1262.0" y="222.0" font-size="20" font-weight="700" fill="#111827" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >GT Buffer Init</text>
+<rect x="992" y="274" width="390" height="78" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="1.8" />
+<text x="1262.0" y="322.0" font-size="20" font-weight="700" fill="#111827" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >Trajectory Manifold Prior</text>
+<rect x="992" y="374" width="390" height="78" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="1.8" />
+<text x="1262.0" y="422.0" font-size="20" font-weight="700" fill="#111827" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >Phase-Conditioned Action Reward</text>
+<ellipse cx="1058" cy="202" rx="54" ry="14" fill="white" stroke="#111827" stroke-width="2"/><path d="M1004,202 v42 c0,8 108,8 108,0 v-42" fill="none" stroke="#111827" stroke-width="2"/><ellipse cx="1058" cy="244" rx="54" ry="14" fill="white" stroke="#111827" stroke-width="2"/>
+<circle cx="1020" cy="306" r="7" fill="#f97316"/>
+<circle cx="1055" cy="306" r="7" fill="#f97316"/>
+<circle cx="1090" cy="306" r="7" fill="#0f766e"/>
+<circle cx="1125" cy="306" r="7" fill="#0f766e"/>
+<circle cx="1020" cy="334" r="7" fill="#2563eb"/>
+<circle cx="1055" cy="334" r="7" fill="#2563eb"/>
+<circle cx="1090" cy="334" r="7" fill="#64748b"/>
+<circle cx="1125" cy="334" r="7" fill="#64748b"/>
+<path d="M1012,340 C1055,290 1128,288 1196,346" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="8 8"/>
+<path d="M1014,406 L1094,406" stroke="#0f766e" stroke-width="3"/><polygon points="1094,406 1078,397 1078,415" fill="#0f766e"/><text x="1124" y="411" fill="#16a34a" font-size="30" font-weight="800">✓</text>
+<path d="M1014,442 L1094,442" stroke="#ef4444" stroke-width="3" stroke-dasharray="7 7"/><polygon points="1094,442 1078,433 1078,451" fill="#ef4444"/><text x="1124" y="449" fill="#ef4444" font-size="30" font-weight="800">×</text>
+<rect x="992" y="484" width="390" height="104" rx="8" fill="#fffdfb" stroke="#f97316" stroke-width="1.8" stroke-dasharray="8 7"/>
+<rect x="1018" y="510" width="78" height="50" rx="8" fill="#e8f3ff" stroke="#0b1f45" stroke-width="1.5" />
+<rect x="1280" y="510" width="78" height="50" rx="8" fill="#e8f3ff" stroke="#0b1f45" stroke-width="1.5" />
+<text x="1057.0" y="541.0" font-size="18" font-weight="800" fill="#0b1f45" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >Actor</text>
+<text x="1319.0" y="541.0" font-size="18" font-weight="800" fill="#0b1f45" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >Critic</text>
+<ellipse cx="1188" cy="536" rx="76" ry="38" fill="white" stroke="#111827" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="1188.0" y="532.0" font-size="16" font-weight="700" fill="#0b1f45" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >Imagination</text>
+<text x="1188.0" y="553.0" font-size="14" font-weight="500" fill="#0b1f45" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >(World Model)</text>
+<line x1="1096" y1="536" x2="1092.0" y2="536.0" stroke="#111827" stroke-width="6" stroke-linecap="round"/><polygon points="1110.0,536.0 1092.0,546.0 1092.0,526.0" fill="#111827"/>
+<line x1="1264" y1="536" x2="1262.0" y2="536.0" stroke="#111827" stroke-width="6" stroke-linecap="round"/><polygon points="1280.0,536.0 1262.0,546.0 1262.0,526.0" fill="#111827"/>
+<rect x="1486" y="174" width="274" height="82" rx="8" fill="#ffffff" stroke="#0b1f45" stroke-width="1.8" />
+<text x="1510.0" y="206.0" font-size="17" font-weight="600" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >Merge</text>
+<text x="1510.0" y="228.0" font-size="17" font-weight="600" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >Success</text>
+<rect x="1646" y="192" width="92.0" height="48" fill="#0f766e" opacity=".92"/>
+<text x="1676.0" y="250.0" font-size="14" font-weight="500" fill="#0b1f45" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >1/1</text>
+<text x="1722.0" y="214.0" font-size="12" font-weight="500" fill="#475569" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >video</text>
+<text x="1722.0" y="230.0" font-size="12" font-weight="500" fill="#475569" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >case</text>
+<rect x="1486" y="274" width="274" height="82" rx="8" fill="#ffffff" stroke="#0b1f45" stroke-width="1.8" />
+<text x="1510.0" y="306.0" font-size="17" font-weight="600" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >Collision</text>
+<rect x="1646" y="292" width="22.0" height="48" fill="#f97316" opacity=".92"/>
+<text x="1676.0" y="350.0" font-size="14" font-weight="500" fill="#0b1f45" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >0/1</text>
+<text x="1722.0" y="314.0" font-size="12" font-weight="500" fill="#475569" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >video</text>
+<text x="1722.0" y="330.0" font-size="12" font-weight="500" fill="#475569" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >case</text>
+<rect x="1486" y="374" width="274" height="82" rx="8" fill="#ffffff" stroke="#0b1f45" stroke-width="1.8" />
+<text x="1510.0" y="406.0" font-size="17" font-weight="600" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >Survival</text>
+<rect x="1646" y="392" width="92.0" height="48" fill="#2563eb" opacity=".92"/>
+<text x="1676.0" y="450.0" font-size="14" font-weight="500" fill="#0b1f45" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >1/1</text>
+<text x="1722.0" y="414.0" font-size="12" font-weight="500" fill="#475569" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >video</text>
+<text x="1722.0" y="430.0" font-size="12" font-weight="500" fill="#475569" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >case</text>
+<rect x="1486" y="474" width="274" height="116" rx="8" fill="#ffffff" stroke="#0b1f45" stroke-width="1.8" />
+<text x="1510.0" y="506.0" font-size="17" font-weight="700" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >BEV Video</text>
+<image href="video_strips/exph_2s.png" x="1528" y="526" width="54" height="54" preserveAspectRatio="xMidYMid slice"/>
+<image href="video_strips/exph_6s.png" x="1592" y="526" width="54" height="54" preserveAspectRatio="xMidYMid slice"/>
+<image href="video_strips/exph_10s.png" x="1656" y="526" width="54" height="54" preserveAspectRatio="xMidYMid slice"/>
+<text x="1722.0" y="560.0" font-size="20" font-weight="700" fill="#0b1f45" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >...</text>
+<rect x="22" y="632" width="1756" height="292" rx="16" fill="#ffffff" stroke="#0b1f45" stroke-width="2" stroke-dasharray="10 8"/>
+<rect x="38" y="650" width="114" height="36" rx="6" fill="#0b1f45" stroke="#0b1f45" stroke-width="0" />
+<text x="95.0" y="674.0" font-size="18" font-weight="800" fill="white" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >Evidence</text>
+<rect x="164" y="652" width="640" height="246" rx="8" fill="#ffffff" stroke="#dbe4ee" stroke-width="1.5" />
+<image href="editable_curve_comparison.svg" x="180" y="668" width="608" height="210" preserveAspectRatio="xMidYMid meet"/>
+<rect x="824" y="652" width="360" height="246" rx="8" fill="#ffffff" stroke="#0b1f45" stroke-width="1.5" />
+<text x="1004.0" y="688.0" font-size="22" font-weight="800" fill="#0b1f45" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >Ablation Table</text>
+<line x1="854" y1="720" x2="1154" y2="720" stroke="#cbd5e1"/>
+<text x="870.0" y="746.0" font-size="15" font-weight="700" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >Model</text>
+<text x="976.0" y="746.0" font-size="15" font-weight="700" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >Success</text>
+<text x="1066.0" y="746.0" font-size="15" font-weight="700" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >Coll.</text>
+<text x="1132.0" y="746.0" font-size="15" font-weight="700" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >Surv.</text>
+<rect x="852" y="756" width="304" height="34" fill="#f1f5f9"/>
+<text x="870.0" y="780.0" font-size="14" font-weight="700" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >ExpH ep460</text>
+<text x="976.0" y="780.0" font-size="14" font-weight="700" fill="#0f766e" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >1/1</text>
+<text x="1066.0" y="780.0" font-size="14" font-weight="700" fill="#0f766e" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >0/1</text>
+<text x="1132.0" y="780.0" font-size="14" font-weight="700" fill="#0f766e" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >1/1</text>
+<rect x="852" y="794" width="304" height="34" fill="#ffffff"/>
+<text x="870.0" y="818.0" font-size="14" font-weight="500" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >criterion</text>
+<text x="976.0" y="818.0" font-size="14" font-weight="500" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >merge</text>
+<text x="1066.0" y="818.0" font-size="14" font-weight="500" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >no</text>
+<text x="1132.0" y="818.0" font-size="14" font-weight="500" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >alive</text>
+<text x="860.0" y="864.0" font-size="14" font-weight="500" fill="#475569" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >step &gt;= merge_idx + 20; merge_idx = 59</text>
+<rect x="1208" y="652" width="540" height="246" rx="8" fill="#ffffff" stroke="#0b1f45" stroke-width="1.5" />
+<text x="1478.0" y="688.0" font-size="22" font-weight="800" fill="#0b1f45" text-anchor="middle" font-family="Times New Roman, Microsoft YaHei, serif" >GT vs ExpH Video</text>
+<text x="1240.0" y="758.0" font-size="16" font-weight="700" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >GT</text>
+<text x="1232.0" y="836.0" font-size="16" font-weight="700" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >ExpH</text>
+<image href="video_strips/gt_2s.png" x="1292" y="716" width="66" height="66" preserveAspectRatio="xMidYMid slice"/>
+<image href="video_strips/gt_6s.png" x="1378" y="716" width="66" height="66" preserveAspectRatio="xMidYMid slice"/>
+<image href="video_strips/gt_10s.png" x="1464" y="716" width="66" height="66" preserveAspectRatio="xMidYMid slice"/>
+<image href="video_strips/gt_14s.png" x="1550" y="716" width="66" height="66" preserveAspectRatio="xMidYMid slice"/>
+<image href="video_strips/exph_2s.png" x="1292" y="794" width="66" height="66" preserveAspectRatio="xMidYMid slice"/>
+<image href="video_strips/exph_6s.png" x="1378" y="794" width="66" height="66" preserveAspectRatio="xMidYMid slice"/>
+<image href="video_strips/exph_10s.png" x="1464" y="794" width="66" height="66" preserveAspectRatio="xMidYMid slice"/>
+<image href="video_strips/exph_14s.png" x="1550" y="794" width="66" height="66" preserveAspectRatio="xMidYMid slice"/>
+<text x="1650.0" y="756.0" font-size="22" font-weight="700" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >...</text>
+<line x1="1282" y1="876" x2="1678.0" y2="876.0" stroke="#111827" stroke-width="6" stroke-linecap="round"/><polygon points="1696.0,876.0 1678.0,886.0 1678.0,866.0" fill="#111827"/>
+<text x="1276.0" y="900.0" font-size="18" font-weight="500" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >t</text>
+<text x="1704.0" y="900.0" font-size="18" font-weight="500" fill="#0b1f45" text-anchor="start" font-family="Times New Roman, Microsoft YaHei, serif" >T</text>
+</svg>

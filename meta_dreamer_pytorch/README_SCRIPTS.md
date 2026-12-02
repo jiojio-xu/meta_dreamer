@@ -1,76 +1,69 @@
-# SLURM 脚本索引（canonical）
+# 脚本索引
 
-> 本地：`meta_dreamer_pytorch/` · HPC：`/share/home/u23516/code/meta_dreamer-main/pytorch/`
-> 同步：`rsync -avz meta_dreamer_pytorch/{train_online_dreamer_v2.py,slurm_*.sh,envs/,models/,training/} hpcAmd:/share/home/u23516/code/meta_dreamer-main/pytorch/`
+本文件是脚本的唯一索引。`当前` 表示仍属于论文主线；`历史` 表示只用于复现实验或解释
+失败，不得直接提交新任务。
 
-## 数据准备
+## 根目录入口
 
-| 脚本 | 分区 | 说明 |
+| 文件 | 状态 | 对应阶段 | 输入 | 主要输出 |
+|------|------|----------|------|----------|
+| `main.py` | 历史复现 | 旧 Phase 2 | 离线 BEV | 历史 WM checkpoint |
+| `train_decision_head.py` | 当前 | E2 / 第3章 | 反事实 latent NPZ | decision head、验证指标 |
+| `train_online_dreamer_v2.py` | 当前 | E3-E6 / 第4章 | WM、exiD 场景 | checkpoint、episode ledger、视频 |
+| `route_experiments.py` | 当前 | E3-E6 / 第4章 | episode JSONL | `routes.json` |
+
+## 数据脚本
+
+| 文件 | 状态 | 用途 |
 |------|------|------|
-| `aux_data/prune_npz_fields.py` | CPU | 审计并删除零消费者的旧 mask / heatmap / phase 字段；默认只读 |
-| `aux_data/convert_npz_to_video.py` | CPU | 将 BEV 图片转换为 H.264 4:4:4 视频和轻量 NPZ；支持校验、分片和断点续跑 |
-| `aux_data/audit_video_dataset.py` | CPU | 验收视频数量、总容量、帧数、PSNR 和随机解码 |
-| `slurm_convert_npz_to_video.sh` | CPU | 16 分片批量转换，默认最多 4 个并发任务，源数据只读 |
-| `slurm_select_trajectories.sh` | CPU | 汇入轨迹筛选 → `exid_merge_cache.json` |
+| `experiment_pipeline/manifest.py` | 当前 | 快速生成完整数据清单，不解压大型 `bev_images` |
+| `aux_data/prune_npz_fields.py` | 当前 | 审计并删除确认无消费者的旧字段，默认只读 |
+| `aux_data/convert_npz_to_video.py` | 当前 | NPZ 图像转视频，支持分片、校验和断点续跑 |
+| `aux_data/audit_video_dataset.py` | 当前 | 验收数量、容量、帧数、PSNR 和随机解码 |
+| `scripts/data/select_online_trajectories.py` | 当前 | 按 Location 和交通密度选取 online 轨迹 |
+| `archive/aux_legacy/` | 历史 | 旧启发式字段和缓存，不进入新数据链路 |
 
-`slurm_add_aux_labels.sh`、`slurm_gen_surrounding.sh` 和对应辅助标签生成代码仅用于复现历史实验，
-不再进入新数据链路。新实验的数据字段和动作对齐规范见
-`docs/analysis/experiment.md`，视频数据格式和迁移步骤见
-`docs/analysis/video_dataset.md`。
+## 诊断脚本
 
-## Phase 2 世界模型（历史 checkpoint）
+| 文件 | 阶段 | 产出 |
+|------|------|------|
+| `scripts/diagnostics/analyze_gt_track_pid.py` | E0 | PID 跟踪误差与失败原因 |
+| `scripts/diagnostics/analyze_gt_track_sim_log.py` | E0 | 单轨动作、位置和终止日志 |
+| `scripts/diagnostics/render_validation_maps.py` | E0 | loc1/loc3 地图渲染检查图 |
 
-| 脚本 | logdir | 用途 |
-|------|--------|------|
-| `slurm_phase_head.sh` | `logs/df_ph` | 历史在线初始化：Traj+Veh+Curv+PhaseHead，geometric merge 标签 |
-| `slurm_df_sig_cnn_traj_veh_curv.sh` | `logs/df_traj_vc` | 同上结构，phase_weight=0.1（无强 phase 监督） |
-| `slurm_df_sig_cnn_traj_baseline.sh` | `logs/df_traj_base` | Traj only 消融 |
-| `slurm_df_sig_cnn_jepa_traj_p2.sh` | `logs/df_sig_cnn_jepa_traj` | JEPA+Traj 早期版本 |
+## 当前制图脚本
 
-**兼容 checkpoint**：`df_ph/checkpoint_step14000.pt`。新在线实验只复用其 encoder/RSSM
-初始化，不把 phase head 精度作为模型有效性证据。
+| 文件 | 论文章节 | 产出 |
+|------|----------|------|
+| `scripts/figures/visualize_merge_endpoints.py` | 第2章 | 七个 Location 的匝道与几何汇入点 |
+| `scripts/figures/plot_merge_endpoints.py` | 第2章 | merge zone 与固定端点出版级图 |
+| `scripts/figures/plot_trajectory_stats.py` | 第2章 | 交通密度、速度、时长和筛选分布 |
 
-新世界模型主对比为 `DF+Barlow+SIGReg`、`JEPA prediction+SIGReg` 和
-`JEPA prediction+SIGReg+legacy heads`。新脚本应在 E0 动作对齐完成后再建立。
+旧 BC/P2 loss 绘图已移入 `archive/figures_legacy/`。新主结果必须从机器可读
+`metrics.json` 或 `predictions.npz` 生成，不能手抄日志数字。
 
-## Phase 3 行为克隆（已弃用于在线）
+## 作业脚本
 
-| 脚本 | 说明 |
-|------|------|
-| `slurm_bc_vc_base.sh` | 仅作离线消融；**在线不再加载** `bc_vc_base` |
+| 文件 | 资源 | 阶段 |
+|------|------|------|
+| `jobs/data/slurm_build_manifest.sh` | CPU | E0 完整 manifest |
+| `jobs/data/slurm_convert_npz_to_video.sh` | CPU array | 视频数据迁移 |
+| `jobs/chapter3/slurm_train_decision_head.sh` | 单 GPU | W1-W5 训练 |
+| `jobs/chapter4/slurm_collect_episode_ledger.sh` | 单 GPU | 策略/专家 episode 采集 |
+| `jobs/chapter4/slurm_route_samples.sh` | CPU | learnability 聚合与路由 |
 
-在线 actor 初始化：`--actor-init gt_buffer`（GT warmup 后模仿 buffer 中的 PID 动作）。
+## 归档
 
-## Phase 4 闭环评估（离线 MetaDrive）
+| 目录 | 内容 | 使用限制 |
+|------|------|----------|
+| `archive/python_deprecated/` | 旧 P4、DAPO、online v1 | 只读参考，不保证与当前接口兼容 |
+| `archive/slurm_deprecated/` | 旧 P2/P3/P4/online 作业 | 禁止用于新实验 |
+| `archive/figures_legacy/` | 历史 loss 和 BC 图 | 只用于失败分析附录 |
 
-| 脚本 | 说明 |
-|------|------|
-| `slurm_p4eval_vc.sh` | WM+BC 在 exiD 场景上 rollout（天花板 ~79% survival，0% merge） |
+## 新脚本准入规则
 
-## 在线 DreamerV3（当前原型）
-
-| 脚本 | 说明 |
-|------|------|
-| **`slurm_online_action_reward_single.sh`** | 单轨；`df_ph` WM + `gt_buffer` actor init，无 `--ac-ckpt` |
-| `slurm_online_action_reward.sh` | 多轨；同上 |
-| `slurm_expJ_action_bonus.sh` | 当前 action-dependent imagination reward 对照实验 |
-| **`slurm_expK0_crash_smoke.sh`** | 单轨风险模型 smoke test，先验证标签和校准指标 |
-| `slurm_expK_crash_detector.sh` | action bonus + RSSM feature crash detector 原型 |
-| `slurm_expH_gt_traj_guidance.sh` | GT 轨迹引导历史对照，保留用于视频/奖励设计参考 |
-| `slurm_expI_rewbal.sh` | reward balance 历史对照，保留用于比较 |
-| `slurm_expG_pure_online.sh` | from-scratch 在线对照 |
-| `slurm_warmup_video.sh` | 生成单轨 GT warmup 参考视频 |
-
-入口：`train_online_dreamer_v2.py`
-论文级设计：`docs/analysis/experiment.md`
-
-最新整理与下一轮实验建议：
-`docs/analysis/workspace_cleanup_and_next_experiments.md`
-
-## 主 Python 入口
-
-| 文件 | 阶段 |
-|------|------|
-| `main.py` | P2 WM / BC |
-| `eval_exid_phase4.py` | P4 eval |
-| `train_online_dreamer_v2.py` | 在线 RL |
+1. 先在 `docs/analysis/experiment.md` 中绑定 E0-E7 或消融编号；
+2. 明确输入 schema、输出文件、seed 和成功判据；
+3. 作业脚本只读环境变量，不写凭据；
+4. 结果必须落到 `outputs/chapterN/<run>/`；
+5. 同类实验通过参数控制，不复制出 `v2/v3/final2` 文件。

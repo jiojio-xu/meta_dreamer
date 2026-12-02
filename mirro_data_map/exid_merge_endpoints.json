@@ -1,0 +1,559 @@
+{
+  "0": {
+    "name": "cologne_butzweiler",
+    "onramp_edges": {
+      "-16#1": {
+        "endpoint": [
+          334.59,
+          -177.89
+        ],
+        "from_node": "16#1",
+        "to_node": "16#2",
+        "to_node_coord": [
+          337.48,
+          -177.43
+        ]
+      },
+      "-16#2": {
+        "endpoint": [
+          379.28,
+          -228.61
+        ],
+        "from_node": "16#2",
+        "to_node": "83",
+        "to_node_coord": [
+          385.41,
+          -229.99
+        ]
+      },
+      "-39#0": {
+        "endpoint": [
+          327.85,
+          -177.82
+        ],
+        "from_node": "55.39",
+        "to_node": "39#1",
+        "to_node_coord": [
+          332.17,
+          -179.28
+        ]
+      },
+      "-39#1": {
+        "endpoint": [
+          375.15,
+          -231.61
+        ],
+        "from_node": "39#1",
+        "to_node": "83",
+        "to_node_coord": [
+          385.41,
+          -229.99
+        ]
+      },
+      "-9#5": {
+        "endpoint": [
+          386.9,
+          -223.08
+        ],
+        "from_node": "J22",
+        "to_node": "83",
+        "to_node_coord": [
+          385.41,
+          -229.99
+        ]
+      }
+    },
+    "n_trajectories": 12,
+    "per_endpoint_stats": {
+      "-39#0": {
+        "n": 10,
+        "merge_idx_mean": 35.4,
+        "merge_idx_std": 25.417316931572458,
+        "merge_idx_min": 10,
+        "merge_idx_max": 72
+      },
+      "-16#1": {
+        "n": 2,
+        "merge_idx_mean": 34.0,
+        "merge_idx_std": 16.0,
+        "merge_idx_min": 18,
+        "merge_idx_max": 50
+      }
+    }
+  },
+  "1": {
+    "name": "cologne_fortiib",
+    "onramp_edges": {
+      "-12#0": {
+        "endpoint": [
+          386.98,
+          -206.14
+        ],
+        "from_node": "44.12",
+        "to_node": "12#1",
+        "to_node_coord": [
+          390.18,
+          -205.17
+        ]
+      },
+      "-12#1": {
+        "endpoint": [
+          409.86,
+          -232.68
+        ],
+        "from_node": "12#1",
+        "to_node": "64",
+        "to_node_coord": [
+          414.86,
+          -231.57
+        ]
+      },
+      "-21#0": {
+        "endpoint": [
+          549.87,
+          -347.13
+        ],
+        "from_node": "45.21",
+        "to_node": "21#1",
+        "to_node_coord": [
+          547.28,
+          -347.17
+        ]
+      },
+      "-21#1": {
+        "endpoint": [
+          539.04,
+          -333.32
+        ],
+        "from_node": "21#1",
+        "to_node": "76",
+        "to_node_coord": [
+          537.64,
+          -331.46
+        ]
+      },
+      "-23#2": {
+        "endpoint": [
+          555.0,
+          -347.27
+        ],
+        "from_node": "23#2",
+        "to_node": "23#4",
+        "to_node_coord": [
+          553.2,
+          -348.67
+        ]
+      },
+      "-23#4": {
+        "endpoint": [
+          542.3,
+          -330.83
+        ],
+        "from_node": "23#4",
+        "to_node": "76",
+        "to_node_coord": [
+          537.64,
+          -331.46
+        ]
+      },
+      "-3#0": {
+        "endpoint": [
+          461.54,
+          -292.61
+        ],
+        "from_node": "64",
+        "to_node": "3#1",
+        "to_node_coord": [
+          463.02,
+          -291.67
+        ]
+      },
+      "-37#1": {
+        "endpoint": [
+          497.53,
+          -278.91
+        ],
+        "from_node": "76",
+        "to_node": "37#2",
+        "to_node_coord": [
+          495.21,
+          -278.77
+        ]
+      },
+      "-37#2": {
+        "endpoint": [
+          438.2,
+          -201.82
+        ],
+        "from_node": "37#2",
+        "to_node": "69",
+        "to_node_coord": [
+          433.5,
+          -195.67
+        ]
+      },
+      "31#0": {
+        "endpoint": [
+          413.61,
+          -229.88
+        ],
+        "from_node": "31#1",
+        "to_node": "64",
+        "to_node_coord": [
+          414.86,
+          -231.57
+        ]
+      }
+    },
+    "n_trajectories": 12,
+    "per_endpoint_stats": {
+      "-23#2": {
+        "n": 2,
+        "merge_idx_mean": 76.0,
+        "merge_idx_std": 13.0,
+        "merge_idx_min": 63,
+        "merge_idx_max": 89
+      },
+      "-12#1": {
+        "n": 9,
+        "merge_idx_mean": 107.77777777777777,
+        "merge_idx_std": 12.40768380012767,
+        "merge_idx_min": 89,
+        "merge_idx_max": 132
+      },
+      "-37#2": {
+        "n": 1,
+        "merge_idx_mean": 413.0,
+        "merge_idx_std": 0.0,
+        "merge_idx_min": 413,
+        "merge_idx_max": 413
+      }
+    }
+  },
+  "2": {
+    "name": "aachen_brand",
+    "onramp_edges": {
+      "10": {
+        "endpoint": [
+          775.59,
+          -216.11
+        ],
+        "from_node": "10.end",
+        "to_node": "11.10",
+        "to_node_coord": [
+          778.08,
+          -216.9
+        ]
+      },
+      "11#0": {
+        "endpoint": [
+          762.41,
+          -249.93
+        ],
+        "from_node": "11#1",
+        "to_node": "J21",
+        "to_node_coord": [
+          761.85,
+          -270.33
+        ]
+      },
+      "11#1": {
+        "endpoint": [
+          769.48,
+          -232.5
+        ],
+        "from_node": "11.10",
+        "to_node": "11#1",
+        "to_node_coord": [
+          772.52,
+          -233.86
+        ]
+      },
+      "13#1": {
+        "endpoint": [
+          771.11,
+          -254.37
+        ],
+        "from_node": "J10",
+        "to_node": "J21",
+        "to_node_coord": [
+          761.85,
+          -270.33
+        ]
+      }
+    },
+    "n_trajectories": 12,
+    "per_endpoint_stats": {
+      "11#1": {
+        "n": 10,
+        "merge_idx_mean": 45.7,
+        "merge_idx_std": 7.5372408744845085,
+        "merge_idx_min": 35,
+        "merge_idx_max": 64
+      },
+      "10": {
+        "n": 2,
+        "merge_idx_mean": 17.0,
+        "merge_idx_std": 1.0,
+        "merge_idx_min": 16,
+        "merge_idx_max": 18
+      }
+    }
+  },
+  "3": {
+    "name": "bergheim_roemer",
+    "onramp_edges": {
+      "-20#2": {
+        "endpoint": [
+          208.19,
+          -113.97
+        ],
+        "from_node": "J26",
+        "to_node": "J34",
+        "to_node_coord": [
+          221.79,
+          -119.13
+        ]
+      },
+      "23#0": {
+        "endpoint": [
+          204.12,
+          -121.62
+        ],
+        "from_node": "23#1",
+        "to_node": "J34",
+        "to_node_coord": [
+          221.79,
+          -119.13
+        ]
+      },
+      "23#1": {
+        "endpoint": [
+          190.86,
+          -116.48
+        ],
+        "from_node": "7.23",
+        "to_node": "23#1",
+        "to_node_coord": [
+          193.08,
+          -114.17
+        ]
+      },
+      "7#2": {
+        "endpoint": [
+          178.79,
+          -114.26
+        ],
+        "from_node": "83",
+        "to_node": "7.23",
+        "to_node_coord": [
+          180.47,
+          -111.46
+        ]
+      }
+    },
+    "n_trajectories": 12,
+    "per_endpoint_stats": {
+      "23#0": {
+        "n": 12,
+        "merge_idx_mean": 90.5,
+        "merge_idx_std": 17.022044530549202,
+        "merge_idx_min": 59,
+        "merge_idx_max": 115
+      }
+    }
+  },
+  "4": {
+    "name": "cologne_klettenberg",
+    "onramp_edges": {
+      "-1#0": {
+        "endpoint": [
+          553.89,
+          -300.88
+        ],
+        "from_node": "55",
+        "to_node": "1#1",
+        "to_node_coord": [
+          551.69,
+          -301.38
+        ]
+      },
+      "-1#1": {
+        "endpoint": [
+          465.24,
+          -236.95
+        ],
+        "from_node": "1#1",
+        "to_node": "27#1",
+        "to_node_coord": [
+          463.12,
+          -237.57
+        ]
+      },
+      "-22#0": {
+        "endpoint": [
+          490.22,
+          -262.91
+        ],
+        "from_node": "55",
+        "to_node": "22#2",
+        "to_node_coord": [
+          487.95,
+          -263.62
+        ]
+      },
+      "-22#2": {
+        "endpoint": [
+          476.09,
+          -253.25
+        ],
+        "from_node": "22#2",
+        "to_node": "J42",
+        "to_node_coord": [
+          447.3,
+          -247.9
+        ]
+      },
+      "10": {
+        "endpoint": [
+          213.85,
+          -118.26
+        ],
+        "from_node": "25.10",
+        "to_node": "6.10",
+        "to_node_coord": [
+          213.95,
+          -115.49
+        ]
+      },
+      "3#1": {
+        "endpoint": [
+          266.61,
+          -135.06
+        ],
+        "from_node": "6.3",
+        "to_node": "J32",
+        "to_node_coord": [
+          292.45,
+          -136.89
+        ]
+      },
+      "6": {
+        "endpoint": [
+          240.04,
+          -122.11
+        ],
+        "from_node": "6.10",
+        "to_node": "6.3",
+        "to_node_coord": [
+          240.98,
+          -119.52
+        ]
+      }
+    },
+    "n_trajectories": 12,
+    "per_endpoint_stats": {
+      "3#1": {
+        "n": 7,
+        "merge_idx_mean": 74.42857142857143,
+        "merge_idx_std": 12.269091744905078,
+        "merge_idx_min": 59,
+        "merge_idx_max": 95
+      },
+      "-22#0": {
+        "n": 3,
+        "merge_idx_mean": 116.33333333333333,
+        "merge_idx_std": 8.055363982396383,
+        "merge_idx_min": 105,
+        "merge_idx_max": 123
+      },
+      "-22#2": {
+        "n": 1,
+        "merge_idx_mean": 75.0,
+        "merge_idx_std": 0.0,
+        "merge_idx_min": 75,
+        "merge_idx_max": 75
+      },
+      "10": {
+        "n": 1,
+        "merge_idx_mean": 18.0,
+        "merge_idx_std": 0.0,
+        "merge_idx_min": 18,
+        "merge_idx_max": 18
+      }
+    }
+  },
+  "5": {
+    "name": "aachen_laurensberg",
+    "onramp_edges": {
+      "0#1": {
+        "endpoint": [
+          336.49,
+          -222.23
+        ],
+        "from_node": "9.0",
+        "to_node": "0#1",
+        "to_node_coord": [
+          338.3,
+          -219.05
+        ]
+      },
+      "9": {
+        "endpoint": [
+          296.8,
+          -218.37
+        ],
+        "from_node": "9.29",
+        "to_node": "9.0",
+        "to_node_coord": [
+          298.52,
+          -215.46
+        ]
+      }
+    },
+    "n_trajectories": 12,
+    "per_endpoint_stats": {
+      "0#1": {
+        "n": 6,
+        "merge_idx_mean": 245.16666666666666,
+        "merge_idx_std": 17.591822595235044,
+        "merge_idx_min": 221,
+        "merge_idx_max": 279
+      },
+      "9": {
+        "n": 6,
+        "merge_idx_mean": 166.5,
+        "merge_idx_std": 23.286262044390035,
+        "merge_idx_min": 146,
+        "merge_idx_max": 216
+      }
+    }
+  },
+  "6": {
+    "name": "merzenich_rather",
+    "onramp_edges": {
+      "-9": {
+        "endpoint": [
+          202.41,
+          -190.07
+        ],
+        "from_node": "10#1",
+        "to_node": "J9",
+        "to_node_coord": [
+          216.13,
+          -178.68
+        ]
+      }
+    },
+    "n_trajectories": 12,
+    "per_endpoint_stats": {
+      "-9": {
+        "n": 12,
+        "merge_idx_mean": 18.333333333333332,
+        "merge_idx_std": 11.513277359447029,
+        "merge_idx_min": 5,
+        "merge_idx_max": 37
+      }
+    }
+  }
+}

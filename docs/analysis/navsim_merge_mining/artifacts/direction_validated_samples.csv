@@ -1,0 +1,5 @@
+scene_name,city,merge_type,target_lane_group_fid,source_first_idx,connector_first_idx,target_first_idx,representative_frame_idx,cam_f0_image_name,representative_cam_f0_path
+2021.05.12.22.28.35_veh-35_00620_01164,us-nv-las-vegas-strip,ramp_merge,46991,920,1040,1080,1080,0c795478c1585cb9.jpg,2021.05.12.22.28.35_veh-35_00620_01164/CAM_F0/0c795478c1585cb9.jpg
+2021.05.12.23.36.44_veh-35_01133_01535,us-nv-las-vegas-strip,ramp_merge,46991,294,414,454,454,fd5104927e21535e.jpg,2021.05.12.23.36.44_veh-35_01133_01535/CAM_F0/fd5104927e21535e.jpg
+2021.06.08.14.35.24_veh-26_02555_03004,us-nv-las-vegas-strip,ramp_merge,46991,449,567,607,607,37ab765cf357548e.jpg,2021.06.08.14.35.24_veh-26_02555_03004/CAM_F0/37ab765cf357548e.jpg
+2021.07.09.17.06.37_veh-35_00258_00748,us-nv-las-vegas-strip,ramp_merge,65571,644,764,884,884,7a2974cf1187532c.jpg,2021.07.09.17.06.37_veh-35_00258_00748/CAM_F0/7a2974cf1187532c.jpg

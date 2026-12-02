@@ -1,0 +1,2379 @@
+{
+  "sg-one-north": [],
+  "us-ma-boston": [
+    {
+      "target_lane_group_fid": 48705,
+      "incoming_count": 2,
+      "connector_fids": [
+        49752,
+        50161
+      ],
+      "source_lane_group_fids": [
+        48814,
+        48970
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 48719,
+      "incoming_count": 2,
+      "connector_fids": [
+        49782,
+        50146
+      ],
+      "source_lane_group_fids": [
+        48976,
+        49219
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 48776,
+      "incoming_count": 2,
+      "connector_fids": [
+        50550,
+        50825
+      ],
+      "source_lane_group_fids": [
+        48899,
+        49459
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 48976,
+      "incoming_count": 2,
+      "connector_fids": [
+        49804,
+        50498
+      ],
+      "source_lane_group_fids": [
+        49141,
+        49143
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 48978,
+      "incoming_count": 2,
+      "connector_fids": [
+        50037,
+        50042
+      ],
+      "source_lane_group_fids": [
+        49438,
+        49561
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 49087,
+      "incoming_count": 2,
+      "connector_fids": [
+        50118,
+        50231
+      ],
+      "source_lane_group_fids": [
+        48815,
+        48899
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 49111,
+      "incoming_count": 2,
+      "connector_fids": [
+        49866,
+        50995
+      ],
+      "source_lane_group_fids": [
+        49154,
+        49282
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 49143,
+      "incoming_count": 2,
+      "connector_fids": [
+        50516,
+        50663
+      ],
+      "source_lane_group_fids": [
+        49258,
+        49296
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 49150,
+      "incoming_count": 2,
+      "connector_fids": [
+        50662,
+        51023
+      ],
+      "source_lane_group_fids": [
+        48864,
+        49288
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 49183,
+      "incoming_count": 2,
+      "connector_fids": [
+        50676,
+        50816
+      ],
+      "source_lane_group_fids": [
+        49418,
+        49480
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 49215,
+      "incoming_count": 2,
+      "connector_fids": [
+        51040,
+        51041
+      ],
+      "source_lane_group_fids": [
+        48979,
+        49546
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 49236,
+      "incoming_count": 2,
+      "connector_fids": [
+        50111,
+        50689
+      ],
+      "source_lane_group_fids": [
+        49141,
+        49464
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 49242,
+      "incoming_count": 2,
+      "connector_fids": [
+        50588,
+        50692
+      ],
+      "source_lane_group_fids": [
+        48787,
+        49561
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 49268,
+      "incoming_count": 2,
+      "connector_fids": [
+        50282,
+        50302
+      ],
+      "source_lane_group_fids": [
+        48915,
+        49133
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 49283,
+      "incoming_count": 2,
+      "connector_fids": [
+        49718,
+        49863
+      ],
+      "source_lane_group_fids": [
+        48915,
+        49277
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 49296,
+      "incoming_count": 2,
+      "connector_fids": [
+        50395,
+        50623
+      ],
+      "source_lane_group_fids": [
+        48870,
+        49242
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 49331,
+      "incoming_count": 2,
+      "connector_fids": [
+        50946,
+        51042
+      ],
+      "source_lane_group_fids": [
+        48893,
+        48979
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 49431,
+      "incoming_count": 2,
+      "connector_fids": [
+        50147,
+        50654
+      ],
+      "source_lane_group_fids": [
+        48719,
+        48814
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 49433,
+      "incoming_count": 2,
+      "connector_fids": [
+        49895,
+        50215
+      ],
+      "source_lane_group_fids": [
+        49236,
+        49258
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 49438,
+      "incoming_count": 2,
+      "connector_fids": [
+        50399,
+        50812
+      ],
+      "source_lane_group_fids": [
+        48870,
+        49433
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 49454,
+      "incoming_count": 2,
+      "connector_fids": [
+        49949,
+        50780
+      ],
+      "source_lane_group_fids": [
+        48864,
+        49129
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 49522,
+      "incoming_count": 2,
+      "connector_fids": [
+        50598,
+        51022
+      ],
+      "source_lane_group_fids": [
+        49135,
+        49282
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 49544,
+      "incoming_count": 2,
+      "connector_fids": [
+        50503,
+        50642
+      ],
+      "source_lane_group_fids": [
+        49042,
+        49418
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 49546,
+      "incoming_count": 2,
+      "connector_fids": [
+        51047,
+        51048
+      ],
+      "source_lane_group_fids": [
+        48781,
+        49483
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    }
+  ],
+  "us-nv-las-vegas-strip": [
+    {
+      "target_lane_group_fid": 46814,
+      "incoming_count": 2,
+      "connector_fids": [
+        60157,
+        60159
+      ],
+      "source_lane_group_fids": [
+        65506,
+        65592
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 46945,
+      "incoming_count": 2,
+      "connector_fids": [
+        60125,
+        60128
+      ],
+      "source_lane_group_fids": [
+        46991,
+        65624
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 46991,
+      "incoming_count": 2,
+      "connector_fids": [
+        60115,
+        67055
+      ],
+      "source_lane_group_fids": [
+        65536,
+        65553
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 47054,
+      "incoming_count": 2,
+      "connector_fids": [
+        60224,
+        60230
+      ],
+      "source_lane_group_fids": [
+        65469,
+        65486
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 48584,
+      "incoming_count": 2,
+      "connector_fids": [
+        66277,
+        66373
+      ],
+      "source_lane_group_fids": [
+        65548,
+        65998
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 48881,
+      "incoming_count": 2,
+      "connector_fids": [
+        60121,
+        67050
+      ],
+      "source_lane_group_fids": [
+        65522,
+        65624
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65473,
+      "incoming_count": 2,
+      "connector_fids": [
+        66199,
+        66609
+      ],
+      "source_lane_group_fids": [
+        65566,
+        65574
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65476,
+      "incoming_count": 2,
+      "connector_fids": [
+        66170,
+        66896
+      ],
+      "source_lane_group_fids": [
+        65474,
+        65568
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65487,
+      "incoming_count": 2,
+      "connector_fids": [
+        66330,
+        67030
+      ],
+      "source_lane_group_fids": [
+        65434,
+        65629
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65499,
+      "incoming_count": 2,
+      "connector_fids": [
+        66715,
+        66949
+      ],
+      "source_lane_group_fids": [
+        46869,
+        65527
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65501,
+      "incoming_count": 2,
+      "connector_fids": [
+        66294,
+        67078
+      ],
+      "source_lane_group_fids": [
+        65584,
+        65602
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65510,
+      "incoming_count": 2,
+      "connector_fids": [
+        66474,
+        67095
+      ],
+      "source_lane_group_fids": [
+        65463,
+        65623
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65542,
+      "incoming_count": 2,
+      "connector_fids": [
+        66321,
+        66985
+      ],
+      "source_lane_group_fids": [
+        65458,
+        65630
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65571,
+      "incoming_count": 2,
+      "connector_fids": [
+        66412,
+        66971
+      ],
+      "source_lane_group_fids": [
+        46864,
+        65493
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65623,
+      "incoming_count": 2,
+      "connector_fids": [
+        66212,
+        66790
+      ],
+      "source_lane_group_fids": [
+        65504,
+        65524
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65631,
+      "incoming_count": 2,
+      "connector_fids": [
+        66173,
+        66408
+      ],
+      "source_lane_group_fids": [
+        65675,
+        65701
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65675,
+      "incoming_count": 2,
+      "connector_fids": [
+        66466,
+        66669
+      ],
+      "source_lane_group_fids": [
+        47568,
+        65735
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65689,
+      "incoming_count": 2,
+      "connector_fids": [
+        66507,
+        66919
+      ],
+      "source_lane_group_fids": [
+        65718,
+        65729
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65718,
+      "incoming_count": 2,
+      "connector_fids": [
+        66241,
+        66369
+      ],
+      "source_lane_group_fids": [
+        65658,
+        65739
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65725,
+      "incoming_count": 2,
+      "connector_fids": [
+        66517,
+        67092
+      ],
+      "source_lane_group_fids": [
+        65680,
+        65697
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65732,
+      "incoming_count": 2,
+      "connector_fids": [
+        66846,
+        67069
+      ],
+      "source_lane_group_fids": [
+        65646,
+        65692
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65816,
+      "incoming_count": 2,
+      "connector_fids": [
+        66186,
+        66755
+      ],
+      "source_lane_group_fids": [
+        65817,
+        65818
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65820,
+      "incoming_count": 2,
+      "connector_fids": [
+        66476,
+        66632
+      ],
+      "source_lane_group_fids": [
+        65821,
+        65853
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65821,
+      "incoming_count": 2,
+      "connector_fids": [
+        66419,
+        67038
+      ],
+      "source_lane_group_fids": [
+        65822,
+        65824
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65830,
+      "incoming_count": 2,
+      "connector_fids": [
+        66403,
+        66927
+      ],
+      "source_lane_group_fids": [
+        48138,
+        65831
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65832,
+      "incoming_count": 2,
+      "connector_fids": [
+        66482,
+        66577
+      ],
+      "source_lane_group_fids": [
+        65833,
+        65847
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65836,
+      "incoming_count": 2,
+      "connector_fids": [
+        66344,
+        66470
+      ],
+      "source_lane_group_fids": [
+        65838,
+        65851
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65838,
+      "incoming_count": 2,
+      "connector_fids": [
+        66380,
+        67062
+      ],
+      "source_lane_group_fids": [
+        65839,
+        65840
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65902,
+      "incoming_count": 2,
+      "connector_fids": [
+        66573,
+        66657
+      ],
+      "source_lane_group_fids": [
+        65832,
+        65909
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65913,
+      "incoming_count": 2,
+      "connector_fids": [
+        66730,
+        66952
+      ],
+      "source_lane_group_fids": [
+        65912,
+        65965
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65914,
+      "incoming_count": 2,
+      "connector_fids": [
+        66787,
+        67097
+      ],
+      "source_lane_group_fids": [
+        65913,
+        65917
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65922,
+      "incoming_count": 2,
+      "connector_fids": [
+        66978,
+        67006
+      ],
+      "source_lane_group_fids": [
+        65421,
+        65921
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65929,
+      "incoming_count": 2,
+      "connector_fids": [
+        66174,
+        67036
+      ],
+      "source_lane_group_fids": [
+        65928,
+        65932
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65933,
+      "incoming_count": 2,
+      "connector_fids": [
+        66452,
+        66596
+      ],
+      "source_lane_group_fids": [
+        65929,
+        65974
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65937,
+      "incoming_count": 2,
+      "connector_fids": [
+        66285,
+        66315
+      ],
+      "source_lane_group_fids": [
+        65935,
+        65979
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65949,
+      "incoming_count": 2,
+      "connector_fids": [
+        66232,
+        66368
+      ],
+      "source_lane_group_fids": [
+        65947,
+        65955
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 65950,
+      "incoming_count": 2,
+      "connector_fids": [
+        66243,
+        66733
+      ],
+      "source_lane_group_fids": [
+        65949,
+        65959
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 66036,
+      "incoming_count": 2,
+      "connector_fids": [
+        66300,
+        66332
+      ],
+      "source_lane_group_fids": [
+        48553,
+        66120
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 66038,
+      "incoming_count": 2,
+      "connector_fids": [
+        66581,
+        66812
+      ],
+      "source_lane_group_fids": [
+        66039,
+        66085
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 66039,
+      "incoming_count": 2,
+      "connector_fids": [
+        66807,
+        66942
+      ],
+      "source_lane_group_fids": [
+        66070,
+        66086
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 66049,
+      "incoming_count": 2,
+      "connector_fids": [
+        66250,
+        66623
+      ],
+      "source_lane_group_fids": [
+        66047,
+        66048
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 66069,
+      "incoming_count": 2,
+      "connector_fids": [
+        66313,
+        66449
+      ],
+      "source_lane_group_fids": [
+        66040,
+        66086
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 66073,
+      "incoming_count": 2,
+      "connector_fids": [
+        66353,
+        66454
+      ],
+      "source_lane_group_fids": [
+        66075,
+        66099
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 66109,
+      "incoming_count": 2,
+      "connector_fids": [
+        66266,
+        66334
+      ],
+      "source_lane_group_fids": [
+        66035,
+        66122
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 66110,
+      "incoming_count": 2,
+      "connector_fids": [
+        66196,
+        66251
+      ],
+      "source_lane_group_fids": [
+        66114,
+        66128
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 66116,
+      "incoming_count": 2,
+      "connector_fids": [
+        66824,
+        67042
+      ],
+      "source_lane_group_fids": [
+        66107,
+        66148
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 66126,
+      "incoming_count": 2,
+      "connector_fids": [
+        66529,
+        66602
+      ],
+      "source_lane_group_fids": [
+        66111,
+        66114
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 66132,
+      "incoming_count": 2,
+      "connector_fids": [
+        66481,
+        66578
+      ],
+      "source_lane_group_fids": [
+        66133,
+        66143
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 66133,
+      "incoming_count": 2,
+      "connector_fids": [
+        66572,
+        67091
+      ],
+      "source_lane_group_fids": [
+        48603,
+        66147
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 66134,
+      "incoming_count": 2,
+      "connector_fids": [
+        66169,
+        66231
+      ],
+      "source_lane_group_fids": [
+        66107,
+        66115
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 66136,
+      "incoming_count": 2,
+      "connector_fids": [
+        66192,
+        66838
+      ],
+      "source_lane_group_fids": [
+        66139,
+        66143
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 66138,
+      "incoming_count": 2,
+      "connector_fids": [
+        66316,
+        66652
+      ],
+      "source_lane_group_fids": [
+        66136,
+        66147
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 66145,
+      "incoming_count": 2,
+      "connector_fids": [
+        66218,
+        67081
+      ],
+      "source_lane_group_fids": [
+        66138,
+        66144
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 46831,
+      "incoming_count": 3,
+      "connector_fids": [
+        60152,
+        60155,
+        66836
+      ],
+      "source_lane_group_fids": [
+        65466,
+        65506,
+        65595
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65939,
+      "incoming_count": 3,
+      "connector_fids": [
+        66479,
+        66514,
+        66617
+      ],
+      "source_lane_group_fids": [
+        65941,
+        65948,
+        65980
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 46769,
+      "incoming_count": 2,
+      "connector_fids": [
+        66784,
+        67013
+      ],
+      "source_lane_group_fids": [
+        46764,
+        65513
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65426,
+      "incoming_count": 2,
+      "connector_fids": [
+        66248,
+        66963
+      ],
+      "source_lane_group_fids": [
+        65429,
+        65433
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65429,
+      "incoming_count": 2,
+      "connector_fids": [
+        66417,
+        66599
+      ],
+      "source_lane_group_fids": [
+        65425,
+        65455
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65439,
+      "incoming_count": 2,
+      "connector_fids": [
+        66891,
+        67005
+      ],
+      "source_lane_group_fids": [
+        65455,
+        65457
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65456,
+      "incoming_count": 2,
+      "connector_fids": [
+        66668,
+        66875
+      ],
+      "source_lane_group_fids": [
+        65429,
+        65448
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65609,
+      "incoming_count": 2,
+      "connector_fids": [
+        66501,
+        66880
+      ],
+      "source_lane_group_fids": [
+        65468,
+        65551
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65641,
+      "incoming_count": 2,
+      "connector_fids": [
+        66178,
+        66743
+      ],
+      "source_lane_group_fids": [
+        47688,
+        65705
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65645,
+      "incoming_count": 2,
+      "connector_fids": [
+        66354,
+        66764
+      ],
+      "source_lane_group_fids": [
+        47701,
+        65716
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65664,
+      "incoming_count": 2,
+      "connector_fids": [
+        66549,
+        66924
+      ],
+      "source_lane_group_fids": [
+        65644,
+        65746
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65727,
+      "incoming_count": 2,
+      "connector_fids": [
+        66661,
+        66748
+      ],
+      "source_lane_group_fids": [
+        48733,
+        65670
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65747,
+      "incoming_count": 2,
+      "connector_fids": [
+        66634,
+        66878
+      ],
+      "source_lane_group_fids": [
+        65749,
+        65755
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65751,
+      "incoming_count": 2,
+      "connector_fids": [
+        66639,
+        67109
+      ],
+      "source_lane_group_fids": [
+        65750,
+        65753
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65754,
+      "incoming_count": 2,
+      "connector_fids": [
+        66604,
+        66902
+      ],
+      "source_lane_group_fids": [
+        65748,
+        65749
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65757,
+      "incoming_count": 2,
+      "connector_fids": [
+        66772,
+        66936
+      ],
+      "source_lane_group_fids": [
+        65764,
+        65883
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65763,
+      "incoming_count": 2,
+      "connector_fids": [
+        66341,
+        66372
+      ],
+      "source_lane_group_fids": [
+        65761,
+        65883
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65772,
+      "incoming_count": 2,
+      "connector_fids": [
+        66364,
+        66758
+      ],
+      "source_lane_group_fids": [
+        65773,
+        65778
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65775,
+      "incoming_count": 2,
+      "connector_fids": [
+        66185,
+        66843
+      ],
+      "source_lane_group_fids": [
+        65771,
+        65776
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65780,
+      "incoming_count": 2,
+      "connector_fids": [
+        66432,
+        66509
+      ],
+      "source_lane_group_fids": [
+        65484,
+        65511
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65870,
+      "incoming_count": 2,
+      "connector_fids": [
+        66193,
+        66363
+      ],
+      "source_lane_group_fids": [
+        65874,
+        65986
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65873,
+      "incoming_count": 2,
+      "connector_fids": [
+        66378,
+        66885
+      ],
+      "source_lane_group_fids": [
+        65862,
+        65986
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65891,
+      "incoming_count": 2,
+      "connector_fids": [
+        66175,
+        66916
+      ],
+      "source_lane_group_fids": [
+        65890,
+        65901
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65947,
+      "incoming_count": 2,
+      "connector_fids": [
+        66290,
+        66691
+      ],
+      "source_lane_group_fids": [
+        65942,
+        65946
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65959,
+      "incoming_count": 2,
+      "connector_fids": [
+        66483,
+        66526
+      ],
+      "source_lane_group_fids": [
+        65957,
+        65958
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65975,
+      "incoming_count": 2,
+      "connector_fids": [
+        66571,
+        66773
+      ],
+      "source_lane_group_fids": [
+        65953,
+        65977
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65976,
+      "incoming_count": 2,
+      "connector_fids": [
+        66499,
+        66994
+      ],
+      "source_lane_group_fids": [
+        65934,
+        65977
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65988,
+      "incoming_count": 2,
+      "connector_fids": [
+        66230,
+        66948
+      ],
+      "source_lane_group_fids": [
+        65890,
+        65901
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 65999,
+      "incoming_count": 2,
+      "connector_fids": [
+        66261,
+        66385
+      ],
+      "source_lane_group_fids": [
+        49112,
+        65995
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 66008,
+      "incoming_count": 2,
+      "connector_fids": [
+        66842,
+        67060
+      ],
+      "source_lane_group_fids": [
+        66014,
+        66015
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 66013,
+      "incoming_count": 2,
+      "connector_fids": [
+        66150,
+        66247
+      ],
+      "source_lane_group_fids": [
+        66014,
+        66015
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 66019,
+      "incoming_count": 2,
+      "connector_fids": [
+        66860,
+        66871
+      ],
+      "source_lane_group_fids": [
+        66021,
+        66022
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 66023,
+      "incoming_count": 2,
+      "connector_fids": [
+        66414,
+        66723
+      ],
+      "source_lane_group_fids": [
+        66020,
+        66021
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 66035,
+      "incoming_count": 2,
+      "connector_fids": [
+        66337,
+        66522
+      ],
+      "source_lane_group_fids": [
+        66036,
+        66038
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 66037,
+      "incoming_count": 2,
+      "connector_fids": [
+        66399,
+        66586
+      ],
+      "source_lane_group_fids": [
+        66036,
+        66038
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 66057,
+      "incoming_count": 2,
+      "connector_fids": [
+        66382,
+        67024
+      ],
+      "source_lane_group_fids": [
+        66063,
+        66081
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 66058,
+      "incoming_count": 2,
+      "connector_fids": [
+        66909,
+        67004
+      ],
+      "source_lane_group_fids": [
+        66063,
+        66080
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    }
+  ],
+  "us-pa-pittsburgh-hazelwood": [
+    {
+      "target_lane_group_fid": 14297,
+      "incoming_count": 2,
+      "connector_fids": [
+        19401,
+        19403
+      ],
+      "source_lane_group_fids": [
+        18998,
+        19074
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 18995,
+      "incoming_count": 2,
+      "connector_fids": [
+        19485,
+        19487
+      ],
+      "source_lane_group_fids": [
+        18997,
+        19044
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 19048,
+      "incoming_count": 2,
+      "connector_fids": [
+        19402,
+        19405
+      ],
+      "source_lane_group_fids": [
+        18998,
+        19093
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 19074,
+      "incoming_count": 2,
+      "connector_fids": [
+        19463,
+        19467
+      ],
+      "source_lane_group_fids": [
+        19045,
+        19075
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 19076,
+      "incoming_count": 2,
+      "connector_fids": [
+        19465,
+        19468
+      ],
+      "source_lane_group_fids": [
+        19048,
+        19075
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 19088,
+      "incoming_count": 2,
+      "connector_fids": [
+        19442,
+        19723
+      ],
+      "source_lane_group_fids": [
+        14328,
+        19216
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 19094,
+      "incoming_count": 2,
+      "connector_fids": [
+        19486,
+        19489
+      ],
+      "source_lane_group_fids": [
+        18997,
+        19077
+      ],
+      "merge_type": "ramp_merge",
+      "score": 0.9
+    },
+    {
+      "target_lane_group_fid": 18931,
+      "incoming_count": 2,
+      "connector_fids": [
+        19288,
+        19292
+      ],
+      "source_lane_group_fids": [
+        18932,
+        18961
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 18934,
+      "incoming_count": 2,
+      "connector_fids": [
+        19309,
+        19311
+      ],
+      "source_lane_group_fids": [
+        18959,
+        18962
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 18935,
+      "incoming_count": 2,
+      "connector_fids": [
+        19307,
+        19310
+      ],
+      "source_lane_group_fids": [
+        18958,
+        18959
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 18943,
+      "incoming_count": 2,
+      "connector_fids": [
+        19262,
+        19264
+      ],
+      "source_lane_group_fids": [
+        18965,
+        18966
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 18944,
+      "incoming_count": 2,
+      "connector_fids": [
+        19265,
+        19266
+      ],
+      "source_lane_group_fids": [
+        18966,
+        18967
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 18955,
+      "incoming_count": 2,
+      "connector_fids": [
+        19571,
+        19574
+      ],
+      "source_lane_group_fids": [
+        19133,
+        19141
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 18959,
+      "incoming_count": 2,
+      "connector_fids": [
+        19290,
+        19293
+      ],
+      "source_lane_group_fids": [
+        18960,
+        18961
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 18960,
+      "incoming_count": 2,
+      "connector_fids": [
+        19224,
+        19227
+      ],
+      "source_lane_group_fids": [
+        18991,
+        18992
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 18970,
+      "incoming_count": 2,
+      "connector_fids": [
+        19226,
+        19228
+      ],
+      "source_lane_group_fids": [
+        18931,
+        18992
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 18979,
+      "incoming_count": 2,
+      "connector_fids": [
+        19229,
+        19231
+      ],
+      "source_lane_group_fids": [
+        18970,
+        18978
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 18989,
+      "incoming_count": 2,
+      "connector_fids": [
+        19230,
+        19232
+      ],
+      "source_lane_group_fids": [
+        18970,
+        18990
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19002,
+      "incoming_count": 2,
+      "connector_fids": [
+        19387,
+        19542
+      ],
+      "source_lane_group_fids": [
+        19004,
+        19112
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19006,
+      "incoming_count": 2,
+      "connector_fids": [
+        19491,
+        19495
+      ],
+      "source_lane_group_fids": [
+        19010,
+        19098
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19008,
+      "incoming_count": 2,
+      "connector_fids": [
+        19326,
+        19328
+      ],
+      "source_lane_group_fids": [
+        19007,
+        19009
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19009,
+      "incoming_count": 2,
+      "connector_fids": [
+        19351,
+        19353
+      ],
+      "source_lane_group_fids": [
+        19101,
+        19102
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19011,
+      "incoming_count": 2,
+      "connector_fids": [
+        19349,
+        19352
+      ],
+      "source_lane_group_fids": [
+        19100,
+        19101
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19012,
+      "incoming_count": 2,
+      "connector_fids": [
+        19320,
+        19324
+      ],
+      "source_lane_group_fids": [
+        19013,
+        19080
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19016,
+      "incoming_count": 2,
+      "connector_fids": [
+        19523,
+        19527
+      ],
+      "source_lane_group_fids": [
+        19011,
+        19107
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19018,
+      "incoming_count": 2,
+      "connector_fids": [
+        19451,
+        19455
+      ],
+      "source_lane_group_fids": [
+        19014,
+        19057
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19019,
+      "incoming_count": 2,
+      "connector_fids": [
+        19452,
+        19453
+      ],
+      "source_lane_group_fids": [
+        19014,
+        19056
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19036,
+      "incoming_count": 2,
+      "connector_fids": [
+        19457,
+        19459
+      ],
+      "source_lane_group_fids": [
+        19069,
+        19070
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19042,
+      "incoming_count": 2,
+      "connector_fids": [
+        19458,
+        19461
+      ],
+      "source_lane_group_fids": [
+        19069,
+        19071
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19053,
+      "incoming_count": 2,
+      "connector_fids": [
+        19409,
+        19413
+      ],
+      "source_lane_group_fids": [
+        19006,
+        19096
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19059,
+      "incoming_count": 2,
+      "connector_fids": [
+        19322,
+        19325
+      ],
+      "source_lane_group_fids": [
+        19058,
+        19080
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19066,
+      "incoming_count": 2,
+      "connector_fids": [
+        19446,
+        19449
+      ],
+      "source_lane_group_fids": [
+        19003,
+        19067
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19097,
+      "incoming_count": 2,
+      "connector_fids": [
+        19411,
+        19414
+      ],
+      "source_lane_group_fids": [
+        19052,
+        19096
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19100,
+      "incoming_count": 2,
+      "connector_fids": [
+        19327,
+        19330
+      ],
+      "source_lane_group_fids": [
+        19007,
+        19099
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19101,
+      "incoming_count": 2,
+      "connector_fids": [
+        19493,
+        19496
+      ],
+      "source_lane_group_fids": [
+        19097,
+        19098
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19102,
+      "incoming_count": 2,
+      "connector_fids": [
+        19525,
+        19528
+      ],
+      "source_lane_group_fids": [
+        19104,
+        19107
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19111,
+      "incoming_count": 2,
+      "connector_fids": [
+        19540,
+        19541
+      ],
+      "source_lane_group_fids": [
+        19004,
+        19062
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19116,
+      "incoming_count": 2,
+      "connector_fids": [
+        19545,
+        19550
+      ],
+      "source_lane_group_fids": [
+        19113,
+        19115
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19120,
+      "incoming_count": 2,
+      "connector_fids": [
+        19584,
+        19589
+      ],
+      "source_lane_group_fids": [
+        19119,
+        19131
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19121,
+      "incoming_count": 2,
+      "connector_fids": [
+        19590,
+        19607
+      ],
+      "source_lane_group_fids": [
+        19120,
+        19170
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19124,
+      "incoming_count": 2,
+      "connector_fids": [
+        19552,
+        19610
+      ],
+      "source_lane_group_fids": [
+        19123,
+        19173
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19125,
+      "incoming_count": 2,
+      "connector_fids": [
+        19553,
+        19558
+      ],
+      "source_lane_group_fids": [
+        19124,
+        19139
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19126,
+      "incoming_count": 2,
+      "connector_fids": [
+        19567,
+        19569
+      ],
+      "source_lane_group_fids": [
+        19129,
+        19142
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19127,
+      "incoming_count": 2,
+      "connector_fids": [
+        19563,
+        19570
+      ],
+      "source_lane_group_fids": [
+        19129,
+        19143
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19132,
+      "incoming_count": 2,
+      "connector_fids": [
+        19572,
+        19575
+      ],
+      "source_lane_group_fids": [
+        18954,
+        19141
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19133,
+      "incoming_count": 2,
+      "connector_fids": [
+        19578,
+        19580
+      ],
+      "source_lane_group_fids": [
+        19118,
+        19140
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19134,
+      "incoming_count": 2,
+      "connector_fids": [
+        19577,
+        19581
+      ],
+      "source_lane_group_fids": [
+        19132,
+        19140
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19135,
+      "incoming_count": 2,
+      "connector_fids": [
+        19585,
+        19588
+      ],
+      "source_lane_group_fids": [
+        19131,
+        19136
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19136,
+      "incoming_count": 2,
+      "connector_fids": [
+        19591,
+        19606
+      ],
+      "source_lane_group_fids": [
+        19137,
+        19170
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19145,
+      "incoming_count": 2,
+      "connector_fids": [
+        19554,
+        19557
+      ],
+      "source_lane_group_fids": [
+        19139,
+        19144
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19146,
+      "incoming_count": 2,
+      "connector_fids": [
+        19595,
+        19611
+      ],
+      "source_lane_group_fids": [
+        19145,
+        19173
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19188,
+      "incoming_count": 2,
+      "connector_fids": [
+        19663,
+        19664
+      ],
+      "source_lane_group_fids": [
+        19189,
+        19192
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19191,
+      "incoming_count": 2,
+      "connector_fids": [
+        19662,
+        19665
+      ],
+      "source_lane_group_fids": [
+        19189,
+        19192
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19195,
+      "incoming_count": 2,
+      "connector_fids": [
+        19706,
+        19709
+      ],
+      "source_lane_group_fids": [
+        19194,
+        19196
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    },
+    {
+      "target_lane_group_fid": 19197,
+      "incoming_count": 2,
+      "connector_fids": [
+        19707,
+        19708
+      ],
+      "source_lane_group_fids": [
+        14389,
+        19194
+      ],
+      "merge_type": "lane_reduction",
+      "score": 0.7
+    }
+  ]
+}

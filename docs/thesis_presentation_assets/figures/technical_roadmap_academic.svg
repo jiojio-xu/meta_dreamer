@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; }
+      .panel { fill: #ffffff; stroke: #d7dee8; stroke-width: 2; rx: 22; }
+      .panelTitle { font-family: Inter, Helvetica, Arial, sans-serif; font-size: 26px; font-weight: 760; fill: #0f172a; }
+      .subtitle { font-family: Inter, Helvetica, Arial, sans-serif; font-size: 17px; font-weight: 520; fill: #64748b; }
+      .label { font-family: Inter, Helvetica, Arial, sans-serif; font-size: 19px; font-weight: 680; fill: #1e293b; }
+      .small { font-family: Inter, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 520; fill: #475569; }
+      .tiny { font-family: Inter, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 500; fill: #64748b; }
+      .math { font-family: "Times New Roman", Times, serif; font-size: 19px; font-style: italic; fill: #1e293b; }
+      .chip { fill: #f1f5f9; stroke: #cbd5e1; stroke-width: 1.5; rx: 13; }
+      .blue { fill: #e8f1ff; stroke: #8ab4f8; }
+      .teal { fill: #e7f7f4; stroke: #5ec4ad; }
+      .orange { fill: #fff4e6; stroke: #f2a65a; }
+      .purple { fill: #f1ecff; stroke: #aa8ee8; }
+      .green { fill: #ecfdf3; stroke: #64c98b; }
+      .line { stroke: #64748b; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+      .dash { stroke-dasharray: 8 8; }
+      .arrow { marker-end: url(#arrow); }
+      .arrowBlue { stroke: #3b82f6; marker-end: url(#arrowBlue); }
+      .arrowTeal { stroke: #14b8a6; marker-end: url(#arrowTeal); }
+      .arrowOrange { stroke: #f59e0b; marker-end: url(#arrowOrange); }
+      .dot { fill: #334155; }
+      .ghost { fill: none; stroke: #e2e8f0; stroke-width: 1.5; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#3b82f6"/>
+    </marker>
+    <marker id="arrowTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#14b8a6"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#f59e0b"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="1920" height="1080"/>
+
+  <text x="86" y="78" class="panelTitle" style="font-size:34px;">Decoder-Free World Model for Highway On-Ramp Merge Decision-Making</text>
+  <text x="88" y="112" class="subtitle">A trajectory-conditioned closed-loop pipeline: real-world UAV data -> latent dynamics -> human-prior online policy -> merge-centered evaluation</text>
+
+  <!-- Top route labels -->
+  <rect x="86" y="148" width="360" height="58" rx="18" class="chip blue"/>
+  <text x="112" y="184" class="label">1. Real-World Data</text>
+  <rect x="520" y="148" width="520" height="58" rx="18" class="chip teal"/>
+  <text x="546" y="184" class="label">2. Decoder-Free Latent World Model</text>
+  <rect x="1114" y="148" width="400" height="58" rx="18" class="chip orange"/>
+  <text x="1140" y="184" class="label">3. Online Policy Learning</text>
+  <rect x="1588" y="148" width="246" height="58" rx="18" class="chip purple"/>
+  <text x="1614" y="184" class="label">4. Evidence</text>
+
+  <!-- Main panels -->
+  <rect x="70" y="238" width="390" height="520" class="panel"/>
+  <text x="100" y="286" class="panelTitle">Trajectory-Conditioned</text>
+  <text x="100" y="318" class="panelTitle">Closed-Loop Dataset</text>
+  <text x="102" y="350" class="subtitle">exiD UAV tracks + HD maps</text>
+
+  <rect x="105" y="392" width="145" height="66" rx="14" class="chip blue"/>
+  <text x="126" y="420" class="label">exiD</text>
+  <text x="126" y="444" class="small">25 FPS tracks</text>
+  <rect x="276" y="392" width="145" height="66" rx="14" class="chip blue"/>
+  <text x="296" y="420" class="label">Maps</text>
+  <text x="296" y="444" class="small">Lanelet2 / xodr</text>
+
+  <path d="M177 480 C190 522, 223 545, 265 552 C312 560, 347 586, 360 630" class="line arrowBlue"/>
+  <circle cx="177" cy="480" r="7" fill="#3b82f6"/>
+  <circle cx="360" cy="630" r="7" fill="#3b82f6"/>
+  <path d="M126 620 C170 610, 212 615, 252 642 C302 675, 350 684, 404 668" class="line" style="stroke:#94a3b8; stroke-width:2.2;"/>
+  <path d="M126 660 C172 648, 219 655, 263 681 C311 709, 358 716, 404 704" class="line" style="stroke:#94a3b8; stroke-width:2.2;"/>
+  <rect x="106" y="514" width="316" height="126" rx="16" fill="#f8fafc" stroke="#dbe4ef"/>
+  <text x="126" y="546" class="label">Merge Mining</text>
+  <text x="126" y="574" class="small">ramp lanelet -> main lanelet</text>
+  <text x="126" y="602" class="small">10,179 valid merge trajectories</text>
+
+  <rect x="106" y="668" width="316" height="56" rx="16" class="chip blue"/>
+  <text x="126" y="703" class="label">MetaDrive BEV Episodes</text>
+
+  <rect x="515" y="238" width="540" height="520" class="panel"/>
+  <text x="545" y="286" class="panelTitle">Decoder-Free RSSM</text>
+  <text x="545" y="318" class="subtitle">Latent dynamics without pixel reconstruction</text>
+
+  <rect x="552" y="374" width="156" height="72" rx="16" class="chip teal"/>
+  <text x="578" y="406" class="label">CNN</text>
+  <text x="578" y="431" class="small">BEV encoder</text>
+  <rect x="760" y="374" width="224" height="72" rx="16" class="chip teal"/>
+  <text x="786" y="406" class="label">RSSM State</text>
+  <text x="786" y="431" class="small">h<tspan baseline-shift="sub">t</tspan> + z<tspan baseline-shift="sub">t</tspan></text>
+  <path d="M710 410 L750 410" class="line arrowTeal"/>
+
+  <!-- latent dots -->
+  <g transform="translate(792,486)">
+    <rect x="-28" y="-26" width="188" height="112" rx="18" fill="#f8fafc" stroke="#dbe4ef"/>
+    <circle cx="0" cy="0" r="9" class="dot"/>
+    <circle cx="34" cy="0" r="9" fill="#14b8a6"/>
+    <circle cx="68" cy="0" r="9" fill="#3b82f6"/>
+    <circle cx="102" cy="0" r="9" fill="#f59e0b"/>
+    <circle cx="17" cy="34" r="9" fill="#64748b"/>
+    <circle cx="51" cy="34" r="9" fill="#14b8a6"/>
+    <circle cx="85" cy="34" r="9" fill="#3b82f6"/>
+    <circle cx="119" cy="34" r="9" fill="#f59e0b"/>
+    <text x="-3" y="74" class="tiny">continuous latent geometry</text>
+  </g>
+
+  <rect x="552" y="628" width="220" height="70" rx="16" class="chip teal"/>
+  <text x="574" y="658" class="label">Barlow Off-Diag</text>
+  <text x="574" y="683" class="math">L = sum<tspan baseline-shift="sub">i!=j</tspan> C<tspan baseline-shift="sub">ij</tspan><tspan baseline-shift="super">2</tspan></text>
+  <rect x="802" y="628" width="220" height="70" rx="16" class="chip teal"/>
+  <text x="824" y="658" class="label">SIGReg</text>
+  <text x="824" y="683" class="math">x -> N(0,I)</text>
+  <rect x="552" y="528" width="470" height="66" rx="16" fill="#f8fafc" stroke="#dbe4ef"/>
+  <text x="574" y="558" class="label">Auxiliary Maneuver Heads</text>
+  <text x="574" y="582" class="small">phase / trajectory / vehicle / curvature</text>
+
+  <rect x="1110" y="238" width="420" height="520" class="panel"/>
+  <text x="1140" y="286" class="panelTitle">Human-Prior Online RL</text>
+  <text x="1140" y="318" class="subtitle">No offline BC actor checkpoint</text>
+
+  <rect x="1145" y="374" width="160" height="72" rx="16" class="chip orange"/>
+  <text x="1168" y="406" class="label">GT Buffer</text>
+  <text x="1168" y="431" class="small">warm start</text>
+  <rect x="1335" y="374" width="160" height="72" rx="16" class="chip orange"/>
+  <text x="1358" y="406" class="label">Actor-Critic</text>
+  <text x="1358" y="431" class="small">imagination</text>
+  <path d="M1308 410 L1326 410" class="line arrowOrange"/>
+
+  <rect x="1145" y="498" width="350" height="74" rx="16" fill="#fffaf2" stroke="#f2a65a" stroke-width="1.5"/>
+  <text x="1170" y="530" class="label">Trajectory Manifold Prior</text>
+  <text x="1170" y="554" class="math">r = r<tspan baseline-shift="sub">env</tspan> - alpha d<tspan baseline-shift="sub">perp</tspan> - beta |Delta psi|</text>
+
+  <rect x="1145" y="608" width="350" height="74" rx="16" fill="#fffaf2" stroke="#f2a65a" stroke-width="1.5"/>
+  <text x="1170" y="640" class="label">Phase-Conditioned Action Reward</text>
+  <text x="1170" y="664" class="math">r = r<tspan baseline-shift="sub">phase</tspan> + sum P(phi=k)b<tspan baseline-shift="sub">k</tspan>(a)</text>
+
+  <rect x="1584" y="238" width="270" height="520" class="panel"/>
+  <text x="1614" y="286" class="panelTitle">Closed-Loop</text>
+  <text x="1614" y="318" class="panelTitle">Evidence</text>
+
+  <rect x="1622" y="374" width="190" height="56" rx="14" class="chip purple"/>
+  <text x="1642" y="409" class="label">Merge Success</text>
+  <rect x="1622" y="456" width="190" height="56" rx="14" class="chip purple"/>
+  <text x="1642" y="491" class="label">Collision Rate</text>
+  <rect x="1622" y="538" width="190" height="56" rx="14" class="chip purple"/>
+  <text x="1642" y="573" class="label">WandB Curves</text>
+  <rect x="1622" y="620" width="190" height="56" rx="14" class="chip purple"/>
+  <text x="1642" y="655" class="label">BEV Videos</text>
+
+  <!-- arrows between panels -->
+  <path d="M460 498 C485 498, 492 410, 515 410" class="line arrow"/>
+  <path d="M1055 410 C1082 410, 1085 410, 1110 410" class="line arrow"/>
+  <path d="M1530 410 C1554 410, 1558 410, 1584 410" class="line arrow"/>
+
+  <!-- Objective strip -->
+  <rect x="86" y="810" width="1748" height="152" rx="24" fill="#ffffff" stroke="#d7dee8" stroke-width="2"/>
+  <text x="116" y="856" class="panelTitle">Training Objective and Evaluation Protocol</text>
+
+  <rect x="116" y="884" width="430" height="48" rx="14" class="chip green"/>
+  <text x="138" y="915" class="math">L<tspan baseline-shift="sub">WM</tspan> = L<tspan baseline-shift="sub">rew</tspan> + L<tspan baseline-shift="sub">cont</tspan> + lambda<tspan baseline-shift="sub">B</tspan>L<tspan baseline-shift="sub">Barlow</tspan> + lambda<tspan baseline-shift="sub">S</tspan>L<tspan baseline-shift="sub">SIGReg</tspan> + L<tspan baseline-shift="sub">aux</tspan></text>
+
+  <rect x="585" y="884" width="370" height="48" rx="14" class="chip green"/>
+  <text x="607" y="915" class="math">success = 1[t >= merge_idx + 20 and no collision]</text>
+
+  <rect x="992" y="884" width="370" height="48" rx="14" class="chip green"/>
+  <text x="1014" y="915" class="math">no offline BC actor; actor init = GT buffer</text>
+
+  <rect x="1398" y="884" width="382" height="48" rx="14" class="chip green"/>
+  <text x="1420" y="915" class="math">evidence = curves + ablations + videos</text>
+
+  <!-- Footer -->
+  <text x="88" y="1022" class="tiny">Figure for stage report: emphasize method structure, objective design, and closed-loop evidence. Use exact metrics from WandB/logs in accompanying plots.</text>
+</svg>

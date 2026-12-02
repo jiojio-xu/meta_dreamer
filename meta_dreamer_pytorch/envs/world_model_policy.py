@@ -34,6 +34,15 @@ _GLOBAL_ACT_COUNT = 0  # Debug: count total act() calls
 _GLOBAL_GT_SPEEDS = None   # Per-frame GT speeds (m/s) for PID warmup; None = actor control
 _GLOBAL_GT_BLEND = 0.0     # 1.0 = always PID; 0.0 = always actor; (0,1) = stochastic mix
 _GLOBAL_LAST_IS_PID = False
+_GLOBAL_FEATURE_BUFFER = []  # Crash detector: RSSM features collected during episode
+
+
+def get_global_feature_buffer():
+    """Return and clear the feature buffer for crash detector training."""
+    global _GLOBAL_FEATURE_BUFFER
+    buf = list(_GLOBAL_FEATURE_BUFFER)
+    _GLOBAL_FEATURE_BUFFER = []
+    return buf
 
 
 def get_global_last_state():
@@ -166,6 +175,11 @@ class WorldModelPolicy(BasePolicy):
                 "deter": self._prev_state["deter"].squeeze(0).detach().cpu(),
                 "stoch": self._prev_state["stoch"].squeeze(0).detach().cpu(),
             }
+
+            # Collect feature for online crash detector training
+            _GLOBAL_FEATURE_BUFFER.append(
+                self._wm.get_feature(self._prev_state).squeeze(0).detach().cpu()
+            )
 
             use_pid = False
             if (_GLOBAL_GT_SPEEDS is not None

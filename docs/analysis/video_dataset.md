@@ -80,7 +80,7 @@ cd /share/home/u23516/code/meta_dreamer-main/pytorch
 sbatch \
   --array=0-6%4 \
   --export=ALL,NUM_SHARDS=7,PILOT_PER_LOCATION=10,OUTPUT_DIR=/share/home/u23516/data/exid_dreamer_video_pilot \
-  slurm_convert_npz_to_video.sh
+  jobs/data/slurm_convert_npz_to_video.sh
 ```
 
 试转完成后检查：
@@ -103,7 +103,7 @@ cd /share/home/u23516/code/meta_dreamer-main/pytorch
 sbatch \
   --array=0-15%4 \
   --export=ALL,NUM_SHARDS=16,PILOT_PER_LOCATION=0,OUTPUT_DIR=/share/home/u23516/data/exid_dreamer_video_h264_crf10 \
-  slurm_convert_npz_to_video.sh
+  jobs/data/slurm_convert_npz_to_video.sh
 ```
 
 任务支持断点续跑。再次提交相同命令时，已有且帧数校验通过的输出会自动跳过。

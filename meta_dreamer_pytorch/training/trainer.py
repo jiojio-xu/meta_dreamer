@@ -31,6 +31,7 @@ except (ImportError, AttributeError) as e:
     print(f"[Trainer] tensorboard not available: {e}")
 
 from models import WorldModel, Actor, Critic
+from models.crash_detector import CrashDetector, CrashFeatureBuffer
 
 
 class Trainer:
@@ -96,6 +97,14 @@ class Trainer:
                 print(f"[Trainer] WandB initialized: {self.wandb_run.name}")
             except Exception as e:
                 print(f"[Trainer] WandB init failed: {e}")
+
+        # Online crash detector: trained on real episode RSSM features
+        self.crash_detector = CrashDetector(feat_dim).to(self.device)
+        self.crash_buffer = CrashFeatureBuffer(max_samples=10000)
+        self.crash_optimizer = torch.optim.Adam(
+            self.crash_detector.parameters(), lr=1e-4, eps=1e-5
+        )
+        self.crash_ready = False  # True once buffer has enough positive samples
 
     # ========================================================================
     #  Main entry point
@@ -578,12 +587,25 @@ class Trainer:
                     phase_probs = F.softmax(phase_logits, dim=-1)
                     phase_values = torch.tensor([-0.3, 0.5, 1.0],
                                                 device=feature.device, dtype=feature.dtype)
-                    reward = (phase_probs * phase_values).sum(-1)
+                    base_reward = (phase_probs * phase_values).sum(-1)
+                    # Action-dependent phase bonus (scale=0.3)
+                    throttle = action[:, 1]
+                    steer = action[:, 0]
+                    p0_bonus = 0.3 * throttle.clamp(min=0) - 0.1 * steer.abs()
+                    p1_bonus = 0.2 * steer.abs() - 0.1 * throttle.clamp(max=0).abs()
+                    p2_bonus = 0.1 * throttle.clamp(min=0) - 0.1 * (steer ** 2)
+                    action_bonus = 0.3 * (phase_probs[:, 0] * p0_bonus +
+                                          phase_probs[:, 1] * p1_bonus +
+                                          phase_probs[:, 2] * p2_bonus)
+                    reward = base_reward + action_bonus
                     # Crash penalty: low continue + not yet post-merge
                     cont_logit = self.world_model.continue_head(feature).squeeze()
                     cont = torch.sigmoid(cont_logit)
-                    post_merge_prob = phase_probs[:, 2]  # phase 2 = post-merge
-                    crash_penalty = F.relu(0.3 - cont) * (1.0 - post_merge_prob)
+                    # Crash penalty: online detector when ready, else continue_head heuristic
+                    if self.crash_ready:
+                        crash_penalty = self.crash_detector(feature)
+                    else:
+                        crash_penalty = F.relu(0.3 - cont)
                     reward = reward - 10.0 * crash_penalty
                 else:
                     reward = self.world_model.reward_head(feature).squeeze()
@@ -672,6 +694,33 @@ class Trainer:
         }
 
     # ========================================================================
+    #  Online Crash Detector: binary classifier on RSSM features
+    # ========================================================================
+
+    def train_crash_detector(self, batch_size=64):
+        """Train crash detector on collected (feature, label) pairs.
+
+        Called after episodes where crash/out_of_road samples were added.
+        Returns loss dict or None if buffer not ready.
+        """
+        if not self.crash_buffer.ready():
+            return None
+
+        features, labels = self.crash_buffer.sample_batch(batch_size, self.device)
+        preds = self.crash_detector(features)
+        loss = F.binary_cross_entropy(preds, labels)
+
+        self.crash_optimizer.zero_grad()
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(self.crash_detector.parameters(), 10.0)
+        self.crash_optimizer.step()
+
+        self.crash_ready = True
+        with torch.no_grad():
+            acc = ((preds > 0.5).float() == labels).float().mean()
+        return {"crash_det_loss": float(loss), "crash_det_acc": float(acc)}
+
+    # ========================================================================
     #  DAPO: Decoupled Alignment from Policy Optimization
     #  Group-based advantage, no critic, no value inflation.
     # ========================================================================
@@ -717,11 +766,25 @@ class Trainer:
                     phase_probs = F.softmax(phase_logits, dim=-1)
                     phase_values = torch.tensor([-0.3, 0.5, 1.0],
                                                 device=feature.device, dtype=feature.dtype)
-                    reward = (phase_probs * phase_values).sum(-1)
+                    base_reward = (phase_probs * phase_values).sum(-1)
+                    # Action-dependent phase bonus (scale=0.3)
+                    throttle = action[:, 1]
+                    steer = action[:, 0]
+                    p0_bonus = 0.3 * throttle.clamp(min=0) - 0.1 * steer.abs()
+                    p1_bonus = 0.2 * steer.abs() - 0.1 * throttle.clamp(max=0).abs()
+                    p2_bonus = 0.1 * throttle.clamp(min=0) - 0.1 * (steer ** 2)
+                    action_bonus = 0.3 * (phase_probs[:, 0] * p0_bonus +
+                                          phase_probs[:, 1] * p1_bonus +
+                                          phase_probs[:, 2] * p2_bonus)
+                    reward = base_reward + action_bonus
                     cont_logit = self.world_model.continue_head(feature).squeeze()
                     cont = torch.sigmoid(cont_logit)
                     post_merge_prob = phase_probs[:, 2]
-                    crash_penalty = F.relu(0.3 - cont) * (1.0 - post_merge_prob)
+                    # Crash penalty: online detector when ready, else continue_head heuristic
+                    if self.crash_ready:
+                        crash_penalty = self.crash_detector(feature)
+                    else:
+                        crash_penalty = F.relu(0.3 - cont)
                     reward = reward - 10.0 * crash_penalty
                 else:
                     reward = self.world_model.reward_head(feature).squeeze()

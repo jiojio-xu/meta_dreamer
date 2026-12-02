@@ -8,7 +8,7 @@
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=6G
 #SBATCH --time=1-00:00:00
-#SBATCH --output=/share/home/u23516/slurm-%x-%A_%a.out
+#SBATCH --output=slurm-%x-%A_%a.out
 
 set -euo pipefail
 
@@ -16,12 +16,13 @@ source /share/home/u23516/miniforge3/etc/profile.d/conda.sh
 conda activate metadrive
 
 PROJECT_ROOT="${PROJECT_ROOT:-/share/home/u23516/code/meta_dreamer-main}"
+PYTORCH_ROOT="${PYTORCH_ROOT:-${PROJECT_ROOT}/pytorch}"
 INPUT_DIR="${INPUT_DIR:-/share/home/u23516/data/exid_dreamer_data}"
 OUTPUT_DIR="${OUTPUT_DIR:-/share/home/u23516/data/exid_dreamer_video_h264_crf10}"
 NUM_SHARDS="${NUM_SHARDS:-16}"
 PILOT_PER_LOCATION="${PILOT_PER_LOCATION:-0}"
 
-cd "${PROJECT_ROOT}/pytorch"
+cd "${PYTORCH_ROOT}"
 
 extra_args=()
 if (( PILOT_PER_LOCATION > 0 )); then

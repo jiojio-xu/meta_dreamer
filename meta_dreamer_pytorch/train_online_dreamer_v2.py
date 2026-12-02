@@ -29,6 +29,7 @@ import math
 import os
 import sys
 import time
+from pathlib import Path
 import numpy as np
 import torch
 from collections import defaultdict
@@ -89,11 +90,15 @@ def force_reset_engine():
 
 from config import Config
 from models import WorldModel, Actor, Critic
+from models.crash_detector import CrashDetector, CrashFeatureBuffer
 from envs.world_model_policy import (
     WorldModelPolicy, setup_wm_policy, get_last_control_is_actor,
+    get_global_feature_buffer,
 )
 from training.replay_buffer import ReplayBuffer
 from training.offline_buffer import OfflineDataset
+from experiment_pipeline.routing import append_episode
+from experiment_pipeline.schema import EpisodeRecord, Outcome
 
 LOC_NAMES = {
     0: "cologne_butzweiler", 1: "cologne_fortiib", 2: "aachen_brand",
@@ -1323,7 +1328,8 @@ def train_ac_imagination(wm, actor, critic, slow_critic, a_opt, c_opt,
                          failure_buffer=None, phase_actors=False,
                          success_sample_ratio=0.4,
                          bc_anchor_weight=0.05,
-                         gt_bc_weight=0.3):
+                         gt_bc_weight=0.3,
+                         crash_detector=None, crash_ready=False):
     """DreamerV3 AC imagination training -- matches original DreamerV3 (agent.py).
 
     Key design (from original):
@@ -1427,8 +1433,11 @@ def train_ac_imagination(wm, actor, critic, slow_critic, a_opt, c_opt,
                 )
                 action_bonus = 0.5 * phase_action
 
-                # Crash penalty: continue_head low → near termination
-                crash_penalty = torch.nn.functional.relu(0.7 - c) * (1.0 - phase_probs[:, 2])
+                # Crash penalty: online detector when ready, else continue_head heuristic
+                if crash_ready and crash_detector is not None:
+                    crash_penalty = crash_detector(feature)
+                else:
+                    crash_penalty = torch.nn.functional.relu(0.3 - c)
                 r = base_reward + action_bonus - 10.0 * crash_penalty
                 p0_bonus = base_reward
                 p1_bonus = action_bonus
@@ -1877,6 +1886,8 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--logdir", default="./logs/online_dreamer_v2")
+    parser.add_argument("--episode-ledger", default="",
+                        help="可选 JSONL 路径，记录纯策略和纯 PID episode 供可学习性路由")
     parser.add_argument("--save-every", type=int, default=50)
     parser.add_argument("--wandb-run-name", default="online_dreamer_v2")
     parser.add_argument("--wm-warmup-episodes", type=int, default=0,
@@ -1966,6 +1977,16 @@ def main():
     failure_buffer = FailureBuffer(capacity=500) if args.failure_reflection else None
     if failure_buffer:
         print("Failure Reflection: enabled (50% imagination from pre-crash states)")
+
+    # Online crash detector: binary classifier on RSSM features
+    feat_dim = wm.feature_dim()
+    crash_detector = CrashDetector(feat_dim).to(device)
+    crash_buffer = CrashFeatureBuffer(max_samples=10000)
+    crash_opt = torch.optim.Adam(crash_detector.parameters(), lr=1e-4, eps=1e-5)
+    crash_ready = False
+    bce_loss = torch.nn.BCELoss()
+
+    print(f"  Crash detector: {feat_dim}d features, trained online when buffer ready")
     print(f"  Success replay: {args.success_sample_ratio:.0%} batches from protected buffer")
 
     # Override batch config from CLI
@@ -2246,6 +2267,25 @@ def main():
             ep_state["end_reason"] = chunk["end_reason"]
             total_episodes += 1
 
+            if args.episode_ledger and not in_curriculum:
+                if chunk["collision"]:
+                    outcome = Outcome.COLLISION
+                elif chunk["merged"]:
+                    outcome = Outcome.MERGE_SUCCESS
+                elif chunk["end_reason"] in ("out_of_road", "env_done"):
+                    outcome = Outcome.OUT_OF_ROAD
+                else:
+                    outcome = Outcome.TIMEOUT
+                append_episode(Path(args.episode_ledger), EpisodeRecord(
+                    scenario_id=ep_state["name"],
+                    controller="expert" if pid_warmup else "policy",
+                    outcome=outcome,
+                    return_value=ep_state["ep_reward"],
+                    steps=ep_state["step"],
+                    seed=args.seed + total_episodes,
+                    metadata={"location_id": ep_state["traj"]["loc_id"], "source": "train"},
+                ))
+
             # GT reference video (PID warmup -- not RL actor)
             if save_gt_ep and ep_state["frames"]:
                 gt_path = os.path.join(args.video_dir, f"gt_{ep_state['name']}.mp4")
@@ -2327,6 +2367,31 @@ def main():
             if failure_buffer and chunk.get("failure_data"):
                 failure_buffer.push_window(*chunk["failure_data"])
 
+            # Crash detector: collect RSSM features from this episode
+            ep_features = get_global_feature_buffer()
+            if ep_features:
+                end_reason = ep_state["end_reason"]
+                if end_reason in ("crash", "crash_vehicle", "out_of_road"):
+                    k = min(20, len(ep_features))
+                    crash_buffer.add_crash(ep_features[-k:])
+                if len(ep_features) > 10:
+                    n_normal = min(50, len(ep_features) // 2)
+                    idx = torch.randperm(len(ep_features))[:n_normal]
+                    crash_buffer.add_normal([ep_features[i] for i in idx])
+                if crash_buffer.ready() and total_episodes % 5 == 0:
+                    feats, labels = crash_buffer.sample_batch(64, device)
+                    preds = crash_detector(feats)
+                    loss = bce_loss(preds, labels)
+                    crash_opt.zero_grad()
+                    loss.backward()
+                    torch.nn.utils.clip_grad_norm_(crash_detector.parameters(), 10.0)
+                    crash_opt.step()
+                    crash_ready = True
+                    if total_episodes % 25 == 0:
+                        acc = ((preds > 0.5).float() == labels).float().mean()
+                        print(f"  [crash_det] trained loss={loss.item():.4f} acc={acc.item():.3f} "
+                              f"buf={crash_buffer.size()}", flush=True)
+
             ep_state = None  # triggers next scenario load
 
         # ── Train: DreamerV3 interleaved with fractional accumulation ───
@@ -2353,7 +2418,8 @@ def main():
                         phase_actors=args.phase_actors,
                         success_sample_ratio=args.success_sample_ratio,
                         bc_anchor_weight=args.bc_anchor_weight,
-                        gt_bc_weight=args.gt_bc_weight))
+                        gt_bc_weight=args.gt_bc_weight,
+                        crash_detector=crash_detector, crash_ready=crash_ready))
                     # 经验回放: train AC on real buffer data with stored env rewards
                     if len(buffer) >= cfg.batch_length * 2:
                         ac_losses.append(train_ac_real(
@@ -2453,6 +2519,24 @@ def main():
                             er["loc_id"] = eval_loc
                             er["name"] = f"loc{eval_loc}_rec{et['rid']}_t{et['tid']}"
                             eval_results.append(er)
+                            if args.episode_ledger:
+                                if er["collision"]:
+                                    outcome = Outcome.COLLISION
+                                elif er["merged"]:
+                                    outcome = Outcome.MERGE_SUCCESS
+                                elif er["end_reason"] in ("out_of_road", "env_done"):
+                                    outcome = Outcome.OUT_OF_ROAD
+                                else:
+                                    outcome = Outcome.TIMEOUT
+                                append_episode(Path(args.episode_ledger), EpisodeRecord(
+                                    scenario_id=er["name"],
+                                    controller="policy",
+                                    outcome=outcome,
+                                    return_value=er["reward"],
+                                    steps=er["steps"],
+                                    seed=args.seed + total_episodes,
+                                    metadata={"location_id": eval_loc, "source": "eval"},
+                                ))
 
                             if er.get("frames"):
                                 evid_path = os.path.join(

@@ -57,3 +57,12 @@
 # ignore documentation build output
 **/filtered_dataset
 **/semantics.png
+
+# MetaDreamer 实验生成物和本地大数据
+/meta_dreamer_pytorch/logs/
+/meta_dreamer_pytorch/outputs/
+/meta_dreamer_pytorch/plots/
+/meta_dreamer_pytorch/map_check/
+/meta_dreamer_pytorch/archive/aux_legacy/cache/
+/mirro_data_map/exid_dreamer_data/
+/outputs/
