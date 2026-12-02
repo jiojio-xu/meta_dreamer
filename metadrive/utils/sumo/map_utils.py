@@ -325,7 +325,12 @@ def extract_map_features(graph):
             id = "lane_{}".format(lane.name)
 
             boundary_polygon = [(x, y) for x, y in lane.shape.shape.exterior.coords]
-            if lane.type == 'driving':
+            # exiD SUMO edges often carry compound types such as
+            # ``stop|onRamp`` or ``entry|driving``.  Requiring an exact
+            # ``driving`` match silently removes physically driveable ramp
+            # and connector lanes from MetaDrive's map features.
+            lane_types = set((lane.type or "").split("|"))
+            if lane_types & {"driving", "stop", "restricted", "entry", "exit", "onRamp", "offRamp"}:
                 ret[id] = {
                     SD.TYPE: MetaDriveType.LANE_SURFACE_STREET,
                     SD.POLYLINE: lane.sumolib_obj.getShape(),
