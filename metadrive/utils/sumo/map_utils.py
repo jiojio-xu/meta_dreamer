@@ -361,4 +361,15 @@ def extract_map_features(graph):
         id = "edge_divider_{}".format(edge_divider_id)
         ret[id] = {SD.TYPE: MetaDriveType.LINE_SOLID_SINGLE_YELLOW, SD.POLYLINE: edge_divider}
 
+    # Some short internal SUMO connectors have an empty or degenerate buffered
+    # polygon.  Their centreline is still valid and important for topology, but
+    # ScenarioDescription cannot compute a centroid for such a polygon.
+    for feature in ret.values():
+        polygon = feature.get(SD.POLYGON)
+        if polygon is None:
+            continue
+        polygon = np.asarray(polygon)
+        if polygon.ndim != 2 or polygon.shape[0] < 3 or polygon.shape[1] < 2:
+            feature.pop(SD.POLYGON, None)
+
     return ret
