@@ -318,11 +318,21 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
                 image = capture_bev(env)
                 if image is not None:
                     bgr = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
-                    cv2.rectangle(bgr, (8, 8), (570, 64), (0, 0, 0), thickness=-1)
+                    is_counterfactual = perturb_anchor != "none" and perturb_duration_steps > 0
+                    panel_height = 88 if is_counterfactual else 64
+                    cv2.rectangle(bgr, (8, 8), (700, panel_height), (0, 0, 0), thickness=-1)
                     cv2.putText(bgr, f"loc{loc}  {item['sample_id']}  step {step}", (18, 31),
                                 cv2.FONT_HERSHEY_SIMPLEX, 0.56, (255, 255, 255), 1, cv2.LINE_AA)
                     cv2.putText(bgr, "Closed-loop reference PID diagnostic (not learned policy)", (18, 54),
                                 cv2.FONT_HERSHEY_SIMPLEX, 0.43, (200, 220, 255), 1, cv2.LINE_AA)
+                    if is_counterfactual:
+                        pulse = (
+                            f"Counterfactual pulse: {perturb_anchor}; "
+                            f"steer {perturb_steer_delta:+.2f}, throttle {perturb_throttle_delta:+.2f}; "
+                            f"{perturb_duration_steps} steps"
+                        )
+                        cv2.putText(bgr, pulse, (18, 77), cv2.FONT_HERSHEY_SIMPLEX,
+                                    0.38, (100, 225, 255), 1, cv2.LINE_AA)
                     if video_writer is None:
                         video_path.parent.mkdir(parents=True, exist_ok=True)
                         video_writer = cv2.VideoWriter(
