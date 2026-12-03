@@ -28,8 +28,13 @@ def load_renderer(repo_root: Path):
     return module
 
 
-def choose_sample(selection: dict, loc: int) -> dict:
+def choose_sample(selection: dict, loc: int, sample_id: str | None = None) -> dict:
     rows = [x for group in selection["selections"].values() for x in group if int(x["location_id"]) == loc]
+    if sample_id is not None:
+        exact = [x for x in rows if x["sample_id"] == sample_id]
+        if len(exact) != 1:
+            raise RuntimeError(f"loc{loc}: expected exactly one sample_id={sample_id}, got {len(exact)}")
+        return exact[0]
     middle = [x for x in rows if x.get("density_bin_within_location") == "Mid"]
     pool = middle or rows
     completed = [x for x in pool if x.get("mainline_stable_frame") is not None]
@@ -38,7 +43,7 @@ def choose_sample(selection: dict, loc: int) -> dict:
     return sorted(completed, key=lambda x: x["sample_id"])[0]
 
 
-def capture_location(item: dict, renderer, data_dir: Path, output_dir: Path, camera_height: float) -> dict:
+def capture_location(item: dict, renderer, data_dir: Path, output_dir: Path, camera_height: float, extra_raw_frames: list[int]) -> dict:
     """Replay raw exiD trajectory in MetaDrive and save three real camera frames."""
     from metadrive.component.sensors.rgb_camera import RGBCamera
     from metadrive.envs.scenario_env import ScenarioOnlineEnv
@@ -55,6 +60,7 @@ def capture_location(item: dict, renderer, data_dir: Path, output_dir: Path, cam
         "corridor_entry": int(item["merge_zone_entry_frame"]),
         "mainline_stable": int(item["mainline_stable_frame"]),
     }
+    events.update({f"audit_raw{frame}": int(frame) for frame in extra_raw_frames})
     targets = {name: max(0, min(length - 1, raw_frame - raw_start)) for name, raw_frame in events.items()}
     env = ScenarioOnlineEnv(config=dict(
         use_render=False,
@@ -123,13 +129,16 @@ def main() -> None:
     p.add_argument("--selection", type=Path, required=True)
     p.add_argument("--data-dir", type=Path, required=True)
     p.add_argument("--location", type=int, required=True)
+    p.add_argument("--sample-id", help="optional exact sample ID; otherwise use the deterministic mid-density representative")
+    p.add_argument("--extra-raw-frame", type=int, action="append", default=[],
+                   help="add an explicitly audited raw frame to the saved screenshots")
     p.add_argument("--output-dir", type=Path, required=True)
     p.add_argument("--camera-height-m", type=float, default=100.0)
     args = p.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
     renderer = load_renderer(args.repo_root)
-    item = choose_sample(json.loads(args.selection.read_text(encoding="utf-8")), args.location)
-    result = capture_location(item, renderer, args.data_dir, args.output_dir, args.camera_height_m)
+    item = choose_sample(json.loads(args.selection.read_text(encoding="utf-8")), args.location, args.sample_id)
+    result = capture_location(item, renderer, args.data_dir, args.output_dir, args.camera_height_m, args.extra_raw_frame)
     (args.output_dir / f"loc{args.location}_render_manifest.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False))
 

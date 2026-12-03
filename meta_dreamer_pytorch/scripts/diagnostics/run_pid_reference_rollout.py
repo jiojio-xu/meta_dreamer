@@ -1,0 +1,319 @@
+#!/usr/bin/env python3
+"""Run one real, closed-loop exiD reference-trajectory PID diagnostic.
+
+This is deliberately *not* a learned policy and it is not a replay result.
+The vehicle is controlled by a steering/speed PID in MetaDrive physics while
+all other selected scenario vehicles follow their recorded trajectories.  It
+answers a narrow but necessary question before model training: can the map,
+initial state, action convention and vehicle settings reproduce the short
+human reference trajectory without immediately leaving the drivable surface?
+
+Run exactly one sample per process.  This prevents Panda3D/SUMO map state
+from leaking between different exiD locations.  The batch launcher should
+therefore invoke this file repeatedly rather than looping environments in one
+Python process.
+"""
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+import math
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+
+os.environ.setdefault("METADRIVE_HEADLESS", "1")
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO_ROOT))
+
+
+def wrap_angle(angle: float) -> float:
+    return (angle + math.pi) % (2.0 * math.pi) - math.pi
+
+
+_REFERENCE: dict[str, np.ndarray | float] = {}
+
+
+def configure_reference(positions: np.ndarray, speeds: np.ndarray, dt: float) -> None:
+    """Set a process-local reference consumed by :class:`ReferencePIDPolicy`."""
+    global _REFERENCE
+    _REFERENCE = {
+        "positions": np.asarray(positions, dtype=np.float64),
+        "speeds": np.asarray(speeds, dtype=np.float64),
+        "dt": float(dt),
+    }
+
+
+def load_renderer() -> object:
+    path = REPO_ROOT / "meta_dreamer_pytorch/scripts/diagnostics/render_validation_maps.py"
+    spec = importlib.util.spec_from_file_location("exid_renderer", path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec is not None and spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+def select_sample(selection: dict, sample_id: str) -> dict:
+    hits = [row for rows in selection["selections"].values() for row in rows if row["sample_id"] == sample_id]
+    if len(hits) != 1:
+        raise ValueError(f"Expected one sample_id={sample_id!r}, found {len(hits)}")
+    return hits[0]
+
+
+def save_bev(env, destination: Path, height_m: float = 80.0) -> bool:
+    """Save a real off-screen top-down frame; return False when sensor fails."""
+    import cv2
+
+    ego = env.agent
+    camera = env.engine.sensors.get("rgb_camera")
+    if ego is None or camera is None:
+        return False
+    pos = ego.position
+    hpr = ego.origin.getHpr()
+    image = camera.perceive(
+        to_float=False,
+        new_parent_node=env.engine.origin,
+        position=(float(pos[0]), float(pos[1]), height_m),
+        hpr=(hpr.getX(), -89.0, 0.0),
+    )
+    if image is None or image.ndim != 3:
+        return False
+    h, w = image.shape[:2]
+    side = min(h, w)
+    image = image[(h - side) // 2:(h + side) // 2, (w - side) // 2:(w + side) // 2]
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    return bool(cv2.imwrite(str(destination), cv2.cvtColor(image, cv2.COLOR_RGB2BGR)))
+
+
+def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps: int | None,
+        speed_kp: float, speed_ki: float, speed_kd: float) -> dict:
+    # Import after PYTHONPATH is established so this file can be run both from
+    # the repository and an offline git bundle clone on the GPU server.
+    from metadrive.component.sensors.rgb_camera import RGBCamera
+    from metadrive.envs.scenario_env import ScenarioOnlineEnv
+    from metadrive.policy.base_policy import BasePolicy
+    from metadrive.scenario.scenario_description import ScenarioDescription
+
+    last_action = np.zeros(2, dtype=np.float32)
+
+    class ReferencePIDPolicy(BasePolicy):
+        """Geometric pure-pursuit steering plus GT-speed PID.
+
+        The reference is only an expert/control-chain diagnostic.  It is kept
+        in a local class to avoid being imported by learned-policy training.
+        """
+        _KP, _KI, _KD = speed_kp, speed_ki, speed_kd
+
+        def __init__(self, control_object, random_seed=None):
+            super().__init__(control_object=control_object, random_seed=random_seed)
+            self.step = 0
+            self.integral = 0.0
+            self.prev_error = 0.0
+
+        def act(self, agent_id=None):
+            nonlocal last_action
+            del agent_id
+            positions = _REFERENCE["positions"]
+            speeds = _REFERENCE["speeds"]
+            dt = float(_REFERENCE["dt"])
+            index = min(self.step, len(positions) - 1)
+            ego_xy = np.asarray(self.control_object.position[:2], dtype=np.float64)
+
+            # Search forward from the synchronized reference index for a point
+            # far enough ahead to make steering stable at motorway speed.
+            target = positions[index]
+            for future in range(index + 1, len(positions)):
+                target = positions[future]
+                if float(np.linalg.norm(target - ego_xy)) >= lookahead_m:
+                    break
+            desired_heading = math.atan2(float(target[1] - ego_xy[1]), float(target[0] - ego_xy[0]))
+            heading_error = wrap_angle(desired_heading - float(self.control_object.heading_theta))
+            steer = float(np.clip(0.80 * heading_error, -1.0, 1.0))
+
+            desired_speed = float(speeds[index])
+            speed_error = desired_speed - float(self.control_object.speed)
+            self.integral = float(np.clip(self.integral + speed_error * dt, -3.0, 3.0))
+            derivative = (speed_error - self.prev_error) / dt
+            self.prev_error = speed_error
+            throttle = float(np.clip(self._KP * speed_error + self._KI * self.integral + self._KD * derivative, -1.0, 1.0))
+            self.step += 1
+            last_action = np.asarray([steer, throttle], dtype=np.float32)
+            return last_action
+
+    renderer = load_renderer()
+    loc, rec, track = (int(item[key]) for key in ("location_id", "recording_id", "track_id"))
+    features, off_x, off_y = renderer.build_map_features(loc)
+    scenario_dict, t_len = renderer.build_scenario_dict(
+        rec, track, loc, features, off_x, off_y, str(data_dir), max_vehicles=160
+    )
+    ego_track = scenario_dict["tracks"][str(track)]["state"]
+    valid = np.asarray(ego_track["valid"], dtype=bool)
+    positions = np.asarray(ego_track["position"], dtype=np.float64)[:, :2]
+    velocities = np.asarray(ego_track["velocity"], dtype=np.float64)
+    speeds = np.linalg.norm(velocities, axis=1)
+    if not valid.all():
+        raise RuntimeError("Ego track has gaps; a continuous reference is required for PID diagnostic")
+
+    raw_start = int(scenario_dict["metadata"]["frame_range"][0])
+    target_stable_step = max(0, int(item["mainline_stable_frame"]) - raw_start)
+    horizon = min(t_len, max_steps) if max_steps else t_len
+    scenario = ScenarioDescription(scenario_dict)
+    env = ScenarioOnlineEnv(config=dict(
+        use_render=False,
+        image_observation=True,
+        agent_policy=ReferencePIDPolicy,
+        horizon=horizon + 1,
+        store_map=False,
+        set_static=True,
+        camera_smooth=False,
+        decision_repeat=2,  # 2 * 0.02 s = exiD's 25 Hz
+        vehicle_config=dict(
+            no_wheel_friction=False,
+            show_navi_mark=False,
+            image_source="rgb_camera",
+        ),
+        sensors={"rgb_camera": (RGBCamera, 800, 600)},
+        norm_pixel=False,
+        height_scale=0.01,
+    ))
+    # These are DefaultVehicle constructor parameters rather than keys in the
+    # ScenarioEnv default vehicle_config.  Add them only after MetaDrive has
+    # validated its base configuration (same pattern as train_online_dreamer_v2).
+    env.config["vehicle_config"].update(
+        {"max_engine_force": 3000.0, "max_brake_force": 600.0, "max_speed_km_h": 130.0},
+        allow_add_new_key=True,
+    )
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    records: list[dict] = []
+    captured: dict[str, str] = {}
+    reference_offset = np.zeros(2, dtype=np.float64)
+    end_reason = "reference_exhausted"
+    try:
+        env.set_scenario(scenario)
+        env.reset()
+        ego = env.agent
+        # Bullet may initialize a vehicle below z=0 for a scenario map.  Keep
+        # this correction identical to the verified replay renderer.
+        position = ego.position
+        ego.set_position([float(position[0]), float(position[1])], height=float(ego.HEIGHT) / 2.0)
+        # ScenarioEnv recentres a scenario around the SDC during reset.  The
+        # raw CSV positions therefore need the same translation before they
+        # are supplied to the controller or used for tracking-error reports.
+        # The older PID diagnostic compared centred simulation coordinates with
+        # uncentred CSV coordinates, which produced a meaningless ~200 m error.
+        reference_offset = np.asarray(ego.position[:2], dtype=np.float64) - positions[0]
+        positions = positions + reference_offset
+        configure_reference(positions, speeds, dt=1.0 / 25.0)
+        for step in range(horizon):
+            observation, reward, terminated, truncated, info = env.step([0.0, 0.0])
+            del observation, reward
+            position = np.asarray(ego.position[:2], dtype=np.float64)
+            ref = positions[min(step, len(positions) - 1)]
+            records.append({
+                "step": step,
+                "raw_frame": raw_start + step,
+                "position_error_m": float(np.linalg.norm(position - ref)),
+                "position_m": position.tolist(),
+                "reference_position_m": ref.tolist(),
+                "speed_mps": float(ego.speed),
+                "reference_speed_mps": float(speeds[min(step, len(speeds) - 1)]),
+                "on_lane": bool(getattr(ego, "on_lane", False)),
+                "action": last_action.tolist(),
+                "collision": bool(info.get("crash", False) or info.get("crash_vehicle", False)),
+                "out_of_road": bool(info.get("out_of_road", False) and not getattr(ego, "on_lane", False)),
+            })
+            if step == 0:
+                name = "start"
+                path = out_dir / f"{item['sample_id']}_{name}.png"
+                if save_bev(env, path):
+                    captured[name] = path.name
+            if step == target_stable_step:
+                name = "reference_stable_entry"
+                path = out_dir / f"{item['sample_id']}_{name}.png"
+                if save_bev(env, path):
+                    captured[name] = path.name
+            collision = records[-1]["collision"]
+            out_of_road = records[-1]["out_of_road"]
+            if collision:
+                end_reason = "collision"
+                break
+            if out_of_road:
+                end_reason = "out_of_road"
+                break
+            # Scenario navigation can signal route completion while the car is
+            # still on a drivable lane during a lane change.  This is not a
+            # physical terminal event; retain the rollout as the existing
+            # online collector does, and stop only if it also leaves the road.
+            if terminated and not getattr(ego, "on_lane", False):
+                end_reason = "env_terminated"
+                break
+            if truncated:
+                end_reason = "truncated"
+                break
+        if records:
+            path = out_dir / f"{item['sample_id']}_end.png"
+            if save_bev(env, path):
+                captured["end"] = path.name
+    finally:
+        # This script must remain one sample/process; this close is nevertheless
+        # mandatory for a failed trajectory before its process exits.
+        env.close()
+
+    arrays = {
+        key: np.asarray([row[key] for row in records])
+        for key in ("step", "raw_frame", "position_error_m", "speed_mps", "reference_speed_mps", "on_lane", "collision", "out_of_road")
+    }
+    arrays["position_m"] = np.asarray([row["position_m"] for row in records], dtype=np.float32)
+    arrays["reference_position_m"] = np.asarray([row["reference_position_m"] for row in records], dtype=np.float32)
+    arrays["action"] = np.asarray([row["action"] for row in records], dtype=np.float32)
+    np.savez_compressed(out_dir / f"{item['sample_id']}_pid_rollout.npz", **arrays)
+    reached_reference_entry = bool(records and records[-1]["step"] >= target_stable_step and end_reason not in {"collision", "out_of_road"})
+    summary = {
+        "schema_version": 1,
+        "kind": "closed_loop_reference_trajectory_pid_diagnostic",
+        "not_true_merge_success": "Reference stable-entry reach is a controller/map contract diagnostic; online semantic success needs a separate map-relative detector.",
+        "sample": item,
+        "raw_start_frame": raw_start,
+        "target_reference_stable_step": target_stable_step,
+        "lookahead_m": lookahead_m,
+        "speed_pid_gains": {"kp": speed_kp, "ki": speed_ki, "kd": speed_kd},
+        "reference_coordinate_offset_m": reference_offset.tolist(),
+        "steps": len(records),
+        "end_reason": end_reason,
+        "reached_reference_stable_entry": reached_reference_entry,
+        "collision": any(row["collision"] for row in records),
+        "out_of_road": any(row["out_of_road"] for row in records),
+        "mean_position_error_m": float(np.mean(arrays["position_error_m"])) if records else None,
+        "p95_position_error_m": float(np.quantile(arrays["position_error_m"], 0.95)) if records else None,
+        "mean_speed_error_mps": float(np.mean(np.abs(arrays["speed_mps"] - arrays["reference_speed_mps"]))) if records else None,
+        "captured": captured,
+    }
+    (out_dir / f"{item['sample_id']}_pid_summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return summary
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="One-process closed-loop exiD reference PID diagnostic")
+    parser.add_argument("--selection", type=Path, required=True)
+    parser.add_argument("--sample-id", required=True)
+    parser.add_argument("--data-dir", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--lookahead-m", type=float, default=8.0)
+    parser.add_argument("--max-steps", type=int, help="optional short canary horizon")
+    parser.add_argument("--speed-kp", type=float, default=0.40)
+    parser.add_argument("--speed-ki", type=float, default=0.08)
+    parser.add_argument("--speed-kd", type=float, default=0.05)
+    args = parser.parse_args()
+    item = select_sample(json.loads(args.selection.read_text(encoding="utf-8")), args.sample_id)
+    result = run(item, args.data_dir, args.output_dir, args.lookahead_m, args.max_steps,
+                 args.speed_kp, args.speed_ki, args.speed_kd)
+    print(json.dumps(result, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

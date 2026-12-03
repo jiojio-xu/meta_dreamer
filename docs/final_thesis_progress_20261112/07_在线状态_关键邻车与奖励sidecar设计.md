@@ -17,8 +17,8 @@
 | ego state | `v_long, v_lat, a_long, a_lat, heading, length, width` | 低维动力学状态 |
 | map-relative state | `phase, lane_id, s_to_drop, s_since_entry, lateral_offset` | 对齐汇入过程而非全局坐标 |
 | action contract | `reference_action, applied_action, action_valid, tracking_error` | 只在 MetaDrive 回放后填写 |
-| neighbour state | 当前车道前车、目标主路前车、目标主路后车的相对纵横向距离/相对速度/有效掩码 | 描述最直接的冲突间隙 |
-| safety | `ttc_front, ttc_rear, min_ttc, headway_front, headway_rear` | 风险头和安全评估真值 |
+| neighbour state | 当前车道前车、目标主路前车、目标主路后车的相对纵横向距离/相对速度/候选掩码 | 描述间隙选择，而不丢失相邻车道车辆 |
+| safety | `ttc_front, ttc_rear, min_ttc, headway_front, headway_rear` 及横向冲突掩码 | 风险头和安全评估的几何输入 |
 | labels | `phase, completion_frame, censored, review_status` | 训练掩码与终局解释 |
 
 关键邻车不按欧氏距离简单选取。首先将 ego 和其他车辆投影到目标汇入走廊/接收主路的纵向坐标 \(s\)，在有效冲突区内选择：当前车道最近前车、目标主路最近前车和目标主路最近后车。每类车均输出 mask；不存在时填零并置 mask=0，避免将“没有车”误认为“零距离车辆”。
@@ -30,7 +30,15 @@
 \mathrm{TTC}_{rear}=\frac{g_r}{\max(v_r-v_e,\epsilon)},
 \]
 
-只在分母为正时有效；否则记为 \(+\infty\) 并以 mask 区分。最终 `min_ttc` 为所有有效冲突对的最小值。离线几何 TTC 用于诊断和 reward shaping；碰撞、越界和实际终止仍以 MetaDrive 回放为准。
+只在分母为正时有效；否则记为 \(+\infty\) 并以 mask 区分。还必须满足车辆包络在横向上可能重叠，才将候选邻车激活为 TTC 冲突对：
+
+\[
+|d_{lat}| \leq \frac{w_e+w_j}{2}+0.5\ \mathrm{m}.
+\]
+
+因此“目标主路前/后车”仍会保留给间隙接受状态，即使其 `ttc_valid=0`；不会把平行车道、横向相距很远的车误报为即将碰撞。最终 `min_ttc` 只取同时满足同向、正在闭合、横向冲突的对。离线几何 TTC 用于诊断和 reward shaping；碰撞、越界和实际终止仍以 MetaDrive 回放为准。
+
+当前服务器产物为 `key_neighbor_sidecar_v2_lateral_gated`：105 条流量平衡小集、50,273 帧。审计后低于 1.5 s 的样本从旧版的 54 条降为 1 条；保留的 `loc3_rec57_track499` 是实际横向包络重叠且后车逼近的困难交互，不应再通过放宽规则消除。旧 `v1` 仅保留作错误对照，不进入训练或 reward 标注。
 
 ## 3. Reward：标注原则，而非启发式真值替代
 
@@ -54,9 +62,9 @@ r_t = w_p\Delta s_t - w_\tau\phi(\mathrm{TTC}_{min,t}) - w_c a_t^2
 ## 4. 实施顺序
 
 1. 从最终 manifest 在服务器原始 CSV 重提取所有帧的周边车辆；
-2. 计算相对状态、关键邻车、TTC 与几何 reward 分量，输出 sidecar；
+2. 计算相对状态、关键邻车、横向冲突掩码、TTC 与几何 reward 分量，输出 sidecar；
 3. 抽样可视化每 loc 的 ego—关键邻车关系与 TTC 曲线，人工检查；
-4. 在 MetaDrive 进行少量 PID 回放，记录真实 applied action、tracking error、碰撞/越界和环境 reward，校验 sidecar 语义；
+4. 在 MetaDrive 进行少量**真实闭环** PID 回放，记录真实 applied action、tracking error、碰撞/越界和环境 reward，校验 sidecar 语义；单纯 `ReplayEgoCarPolicy` 只用于地图、初始位置与渲染核验，不能报告为 PID 结果；
 5. 冻结 data hash，先运行小型动作条件 decision-head/低维世界模型基线，再决定是否微调完整视觉世界模型。
 
 ## 5. 10 GB RTX 3080 的训练边界
