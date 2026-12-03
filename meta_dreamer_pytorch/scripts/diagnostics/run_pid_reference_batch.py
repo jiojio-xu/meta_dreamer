@@ -74,6 +74,8 @@ def main() -> None:
     parser.add_argument("--speed-kp", type=float, default=0.45)
     parser.add_argument("--speed-ki", type=float, default=0.10)
     parser.add_argument("--speed-kd", type=float, default=0.05)
+    parser.add_argument("--progress-speed-gain", type=float, default=0.0)
+    parser.add_argument("--progress-speed-cap", type=float, default=2.0)
     args = parser.parse_args()
 
     selection = read_json(args.selection)
@@ -105,6 +107,8 @@ def main() -> None:
                 "--sample-id", sample_id, "--data-dir", str(args.data_dir), "--output-dir", str(args.output_dir),
                 "--lookahead-m", str(args.lookahead_m), "--speed-kp", str(args.speed_kp),
                 "--speed-ki", str(args.speed_ki), "--speed-kd", str(args.speed_kd),
+                "--progress-speed-gain", str(args.progress_speed_gain),
+                "--progress-speed-cap", str(args.progress_speed_cap),
             ]
             if args.capture_images:
                 command.append("--capture-images")
@@ -126,7 +130,11 @@ def main() -> None:
             "not_true_merge_success": True,
             "selection": str(args.selection), "data_dir": str(args.data_dir),
             "capture_images": args.capture_images,
-            "control": {"lookahead_m": args.lookahead_m, "speed_pid_gains": {"kp": args.speed_kp, "ki": args.speed_ki, "kd": args.speed_kd}},
+            "control": {
+                "lookahead_m": args.lookahead_m,
+                "speed_pid_gains": {"kp": args.speed_kp, "ki": args.speed_ki, "kd": args.speed_kd},
+                "progress_speed_feedback": {"gain_mps_per_m": args.progress_speed_gain, "cap_mps": args.progress_speed_cap},
+            },
             "elapsed_s": time.time() - started,
             "aggregate": aggregate(rows), "rows": rows,
         }

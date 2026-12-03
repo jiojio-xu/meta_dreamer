@@ -38,13 +38,16 @@ def wrap_angle(angle: float) -> float:
 _REFERENCE: dict[str, np.ndarray | float] = {}
 
 
-def configure_reference(positions: np.ndarray, speeds: np.ndarray, dt: float) -> None:
+def configure_reference(positions: np.ndarray, speeds: np.ndarray, dt: float,
+                        progress_speed_gain: float = 0.0, progress_speed_cap: float = 0.0) -> None:
     """Set a process-local reference consumed by :class:`ReferencePIDPolicy`."""
     global _REFERENCE
     _REFERENCE = {
         "positions": np.asarray(positions, dtype=np.float64),
         "speeds": np.asarray(speeds, dtype=np.float64),
         "dt": float(dt),
+        "progress_speed_gain": float(progress_speed_gain),
+        "progress_speed_cap": float(progress_speed_cap),
     }
 
 
@@ -99,7 +102,8 @@ def save_bev(env, destination: Path, height_m: float = 80.0) -> bool:
 
 def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps: int | None,
         speed_kp: float, speed_ki: float, speed_kd: float, capture_images: bool,
-        video_path: Path | None, video_fps: float, video_stride: int) -> dict:
+        video_path: Path | None, video_fps: float, video_stride: int,
+        progress_speed_gain: float, progress_speed_cap: float) -> dict:
     # Import after PYTHONPATH is established so this file can be run both from
     # the repository and an offline git bundle clone on the GPU server.
     from metadrive.component.sensors.rgb_camera import RGBCamera
@@ -108,6 +112,8 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
     from metadrive.scenario.scenario_description import ScenarioDescription
 
     last_action = np.zeros(2, dtype=np.float32)
+    last_progress_error = 0.0
+    last_target_speed = 0.0
 
     class ReferencePIDPolicy(BasePolicy):
         """Geometric pure-pursuit steering plus GT-speed PID.
@@ -124,7 +130,7 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
             self.prev_error = 0.0
 
         def act(self, agent_id=None):
-            nonlocal last_action
+            nonlocal last_action, last_progress_error, last_target_speed
             del agent_id
             positions = _REFERENCE["positions"]
             speeds = _REFERENCE["speeds"]
@@ -143,7 +149,21 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
             heading_error = wrap_angle(desired_heading - float(self.control_object.heading_theta))
             steer = float(np.clip(0.80 * heading_error, -1.0, 1.0))
 
-            desired_speed = float(speeds[index])
+            tangent_index = min(index + 1, len(positions) - 1)
+            tangent = positions[tangent_index] - positions[max(index - 1, 0)]
+            tangent_norm = float(np.linalg.norm(tangent))
+            tangent = tangent / tangent_norm if tangent_norm > 1e-6 else np.array([math.cos(desired_heading), math.sin(desired_heading)])
+            # Positive progress error means that physics ego is behind the
+            # time-synchronised exiD reference.  This optional outer loop is
+            # deliberately bounded; it is a calibration probe, not a learned
+            # policy or a replacement for collision-aware longitudinal control.
+            last_progress_error = float(np.dot(positions[index] - ego_xy, tangent))
+            progress_speed = float(np.clip(
+                float(_REFERENCE["progress_speed_gain"]) * last_progress_error,
+                -float(_REFERENCE["progress_speed_cap"]), float(_REFERENCE["progress_speed_cap"]),
+            ))
+            desired_speed = float(speeds[index]) + progress_speed
+            last_target_speed = desired_speed
             speed_error = desired_speed - float(self.control_object.speed)
             self.integral = float(np.clip(self.integral + speed_error * dt, -3.0, 3.0))
             derivative = (speed_error - self.prev_error) / dt
@@ -219,7 +239,9 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
         # uncentred CSV coordinates, which produced a meaningless ~200 m error.
         reference_offset = np.asarray(ego.position[:2], dtype=np.float64) - positions[0]
         positions = positions + reference_offset
-        configure_reference(positions, speeds, dt=1.0 / 25.0)
+        configure_reference(positions, speeds, dt=1.0 / 25.0,
+                            progress_speed_gain=progress_speed_gain,
+                            progress_speed_cap=progress_speed_cap)
         for step in range(horizon):
             observation, reward, terminated, truncated, info = env.step([0.0, 0.0])
             del observation, reward
@@ -233,6 +255,8 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
                 "reference_position_m": ref.tolist(),
                 "speed_mps": float(ego.speed),
                 "reference_speed_mps": float(speeds[min(step, len(speeds) - 1)]),
+                "pid_target_speed_mps": last_target_speed,
+                "progress_error_m": last_progress_error,
                 "on_lane": bool(getattr(ego, "on_lane", False)),
                 "action": last_action.tolist(),
                 "collision": bool(info.get("crash", False) or info.get("crash_vehicle", False)),
@@ -300,7 +324,7 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
 
     arrays = {
         key: np.asarray([row[key] for row in records])
-        for key in ("step", "raw_frame", "position_error_m", "speed_mps", "reference_speed_mps", "on_lane", "collision", "out_of_road")
+        for key in ("step", "raw_frame", "position_error_m", "speed_mps", "reference_speed_mps", "pid_target_speed_mps", "progress_error_m", "on_lane", "collision", "out_of_road")
     }
     arrays["position_m"] = np.asarray([row["position_m"] for row in records], dtype=np.float32)
     arrays["reference_position_m"] = np.asarray([row["reference_position_m"] for row in records], dtype=np.float32)
@@ -316,6 +340,7 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
         "target_reference_stable_step": target_stable_step,
         "lookahead_m": lookahead_m,
         "speed_pid_gains": {"kp": speed_kp, "ki": speed_ki, "kd": speed_kd},
+        "progress_speed_feedback": {"gain_mps_per_m": progress_speed_gain, "cap_mps": progress_speed_cap},
         "capture_images": capture_images,
         "video": None if video_path is None else {
             "path": str(video_path), "fps": video_fps, "stride": video_stride,
@@ -347,6 +372,10 @@ def main() -> None:
     parser.add_argument("--speed-kp", type=float, default=0.45)
     parser.add_argument("--speed-ki", type=float, default=0.10)
     parser.add_argument("--speed-kd", type=float, default=0.05)
+    parser.add_argument("--progress-speed-gain", type=float, default=0.0,
+                        help="bounded target-speed correction (m/s per metre) from signed path-progress error")
+    parser.add_argument("--progress-speed-cap", type=float, default=2.0,
+                        help="absolute cap (m/s) for the optional path-progress speed correction")
     parser.add_argument("--capture-images", action="store_true",
                         help="Save start/stable-entry/end BEV frames; keep off for bulk runs.")
     parser.add_argument("--video-path", type=Path,
@@ -358,7 +387,8 @@ def main() -> None:
     item = select_sample(json.loads(args.selection.read_text(encoding="utf-8")), args.sample_id)
     result = run(item, args.data_dir, args.output_dir, args.lookahead_m, args.max_steps,
                  args.speed_kp, args.speed_ki, args.speed_kd, args.capture_images,
-                 args.video_path, args.video_fps, args.video_stride)
+                 args.video_path, args.video_fps, args.video_stride,
+                 args.progress_speed_gain, args.progress_speed_cap)
     print(json.dumps(result, ensure_ascii=False))
 
 
