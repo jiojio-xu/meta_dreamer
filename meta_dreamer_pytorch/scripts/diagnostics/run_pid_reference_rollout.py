@@ -64,14 +64,12 @@ def select_sample(selection: dict, sample_id: str) -> dict:
     return hits[0]
 
 
-def save_bev(env, destination: Path, height_m: float = 80.0) -> bool:
-    """Save a real off-screen top-down frame; return False when sensor fails."""
-    import cv2
-
+def capture_bev(env, height_m: float = 80.0) -> np.ndarray | None:
+    """Return one real off-screen top-down RGB frame, or ``None`` on failure."""
     ego = env.agent
     camera = env.engine.sensors.get("rgb_camera")
     if ego is None or camera is None:
-        return False
+        return None
     pos = ego.position
     hpr = ego.origin.getHpr()
     image = camera.perceive(
@@ -81,16 +79,27 @@ def save_bev(env, destination: Path, height_m: float = 80.0) -> bool:
         hpr=(hpr.getX(), -89.0, 0.0),
     )
     if image is None or image.ndim != 3:
-        return False
+        return None
     h, w = image.shape[:2]
     side = min(h, w)
     image = image[(h - side) // 2:(h + side) // 2, (w - side) // 2:(w + side) // 2]
+    return image
+
+
+def save_bev(env, destination: Path, height_m: float = 80.0) -> bool:
+    """Save a real off-screen top-down frame; return False when sensor fails."""
+    import cv2
+
+    image = capture_bev(env, height_m)
+    if image is None:
+        return False
     destination.parent.mkdir(parents=True, exist_ok=True)
     return bool(cv2.imwrite(str(destination), cv2.cvtColor(image, cv2.COLOR_RGB2BGR)))
 
 
 def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps: int | None,
-        speed_kp: float, speed_ki: float, speed_kd: float, capture_images: bool) -> dict:
+        speed_kp: float, speed_ki: float, speed_kd: float, capture_images: bool,
+        video_path: Path | None, video_fps: float, video_stride: int) -> dict:
     # Import after PYTHONPATH is established so this file can be run both from
     # the repository and an offline git bundle clone on the GPU server.
     from metadrive.component.sensors.rgb_camera import RGBCamera
@@ -163,11 +172,12 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
     horizon = min(t_len, max_steps) if max_steps else t_len
     scenario = ScenarioDescription(scenario_dict)
     vehicle_config = dict(no_wheel_friction=False, show_navi_mark=False)
-    if capture_images:
+    capture_media = capture_images or video_path is not None
+    if capture_media:
         vehicle_config["image_source"] = "rgb_camera"
     env = ScenarioOnlineEnv(config=dict(
         use_render=False,
-        image_observation=capture_images,
+        image_observation=capture_media,
         agent_policy=ReferencePIDPolicy,
         horizon=horizon + 1,
         store_map=False,
@@ -175,7 +185,7 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
         camera_smooth=False,
         decision_repeat=2,  # 2 * 0.02 s = exiD's 25 Hz
         vehicle_config=vehicle_config,
-        sensors={"rgb_camera": (RGBCamera, 800, 600)} if capture_images else {},
+        sensors={"rgb_camera": (RGBCamera, 800, 600)} if capture_media else {},
         norm_pixel=False,
         height_scale=0.01,
     ))
@@ -190,6 +200,8 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
     out_dir.mkdir(parents=True, exist_ok=True)
     records: list[dict] = []
     captured: dict[str, str] = {}
+    video_writer = None
+    video_frames = 0
     reference_offset = np.zeros(2, dtype=np.float64)
     end_reason = "reference_exhausted"
     try:
@@ -226,6 +238,27 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
                 "collision": bool(info.get("crash", False) or info.get("crash_vehicle", False)),
                 "out_of_road": bool(info.get("out_of_road", False) and not getattr(ego, "on_lane", False)),
             })
+            if video_path is not None and step % video_stride == 0:
+                import cv2
+
+                image = capture_bev(env)
+                if image is not None:
+                    bgr = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
+                    cv2.rectangle(bgr, (8, 8), (570, 64), (0, 0, 0), thickness=-1)
+                    cv2.putText(bgr, f"loc{loc}  {item['sample_id']}  step {step}", (18, 31),
+                                cv2.FONT_HERSHEY_SIMPLEX, 0.56, (255, 255, 255), 1, cv2.LINE_AA)
+                    cv2.putText(bgr, "Closed-loop reference PID diagnostic (not learned policy)", (18, 54),
+                                cv2.FONT_HERSHEY_SIMPLEX, 0.43, (200, 220, 255), 1, cv2.LINE_AA)
+                    if video_writer is None:
+                        video_path.parent.mkdir(parents=True, exist_ok=True)
+                        video_writer = cv2.VideoWriter(
+                            str(video_path), cv2.VideoWriter_fourcc(*"mp4v"), video_fps,
+                            (int(bgr.shape[1]), int(bgr.shape[0])),
+                        )
+                        if not video_writer.isOpened():
+                            raise RuntimeError(f"Cannot open video writer: {video_path}")
+                    video_writer.write(bgr)
+                    video_frames += 1
             if capture_images and step == 0:
                 name = "start"
                 path = out_dir / f"{item['sample_id']}_{name}.png"
@@ -262,6 +295,8 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
         # This script must remain one sample/process; this close is nevertheless
         # mandatory for a failed trajectory before its process exits.
         env.close()
+        if video_writer is not None:
+            video_writer.release()
 
     arrays = {
         key: np.asarray([row[key] for row in records])
@@ -282,6 +317,10 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
         "lookahead_m": lookahead_m,
         "speed_pid_gains": {"kp": speed_kp, "ki": speed_ki, "kd": speed_kd},
         "capture_images": capture_images,
+        "video": None if video_path is None else {
+            "path": str(video_path), "fps": video_fps, "stride": video_stride,
+            "frames": video_frames, "duration_s": video_frames / video_fps if video_fps > 0 else None,
+        },
         "reference_coordinate_offset_m": reference_offset.tolist(),
         "steps": len(records),
         "end_reason": end_reason,
@@ -310,10 +349,16 @@ def main() -> None:
     parser.add_argument("--speed-kd", type=float, default=0.05)
     parser.add_argument("--capture-images", action="store_true",
                         help="Save start/stable-entry/end BEV frames; keep off for bulk runs.")
+    parser.add_argument("--video-path", type=Path,
+                        help="Optional MP4 path. Implies camera capture; intended for manual review only.")
+    parser.add_argument("--video-fps", type=float, default=12.5)
+    parser.add_argument("--video-stride", type=int, default=2,
+                        help="Write every N simulation steps; default preserves 25 Hz wall time at 12.5 fps.")
     args = parser.parse_args()
     item = select_sample(json.loads(args.selection.read_text(encoding="utf-8")), args.sample_id)
     result = run(item, args.data_dir, args.output_dir, args.lookahead_m, args.max_steps,
-                 args.speed_kp, args.speed_ki, args.speed_kd, args.capture_images)
+                 args.speed_kp, args.speed_ki, args.speed_kd, args.capture_images,
+                 args.video_path, args.video_fps, args.video_stride)
     print(json.dumps(result, ensure_ascii=False))
 
 
