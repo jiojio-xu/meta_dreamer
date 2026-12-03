@@ -30,7 +30,8 @@ class OfflineDataset:
                  merge_zone_frames=20, return_speed_labels=False,
                  return_positions=False, traj_horizon=10,
                  return_surrounding_labels=False, n_surrounding=5,
-                 merge_endpoints_path=None, merge_zone_radius=25.0):
+                 merge_endpoints_path=None, merge_zone_radius=25.0,
+                 file_manifest=None, manifest_split="train"):
         self.data_dir = data_dir
         self.bev_size = bev_size
         self.seq_len = seq_len
@@ -46,6 +47,9 @@ class OfflineDataset:
         self.return_surrounding_labels = return_surrounding_labels
         self.n_surrounding = n_surrounding
         self.merge_zone_radius = merge_zone_radius
+        self.file_manifest = file_manifest
+        self.manifest_split = manifest_split
+        self.reward_targets_valid = True
 
         # Load geometric merge endpoints (per-location fixed points)
         self._merge_endpoints = None
@@ -66,14 +70,37 @@ class OfflineDataset:
             print("[OfflineDataset] WARNING: return_phase_labels=True but no merge_endpoints_path; "
                   "falling back to per-trajectory merge_frame_idx from npz")
 
-        # 只扫描主轨迹，排除 trackN_surrounding.npz sidecar。
-        self._file_list = [
-            path
-            for path in sorted(glob.glob(
-                os.path.join(data_dir, "**", "track*.npz"), recursive=True
-            ))
-            if not path.endswith("_surrounding.npz")
-        ]
+        # A manifest takes precedence over globbing.  This is required for
+        # compact PID caches: it prevents val/test files from entering train
+        # sampling merely because they are stored below the same directory.
+        if file_manifest:
+            manifest_path = os.path.abspath(os.fspath(file_manifest))
+            with open(manifest_path, encoding="utf-8") as stream:
+                manifest = json.load(stream)
+            try:
+                entries = manifest["splits"][manifest_split]
+            except KeyError as error:
+                raise KeyError(f"Manifest {manifest_path} has no split {manifest_split!r}") from error
+            sequence_root = manifest.get("sequence_root")
+            if not sequence_root:
+                raise ValueError(f"Manifest {manifest_path} is missing sequence_root")
+            self._file_list = [
+                os.path.join(sequence_root, entry["sequence_file"])
+                for entry in entries
+            ]
+            missing = [path for path in self._file_list if not os.path.isfile(path)]
+            if missing:
+                raise FileNotFoundError(f"Manifest references missing sequence: {missing[0]}")
+            self.reward_targets_valid = manifest.get("reward_contract") != "unlabeled_do_not_train_reward_head"
+        else:
+            # Only scan main trajectories, excluding neighbouring-vehicle sidecars.
+            self._file_list = [
+                path
+                for path in sorted(glob.glob(
+                    os.path.join(data_dir, "**", "track*.npz"), recursive=True
+                ))
+                if not path.endswith("_surrounding.npz")
+            ]
         if not self._file_list:
             raise FileNotFoundError(f"No track*.npz found under {data_dir}")
 
@@ -351,8 +378,18 @@ class OfflineDataset:
             else:
                 raise RuntimeError("No valid files found after 50 retries")
 
-            # Random start frame
-            start = np.random.randint(0, T - self.seq_len - self.traj_horizon)
+            # Reserve future frames only when a trajectory/curvature target
+            # actually consumes them.  Previously every visual-only sequence
+            # implicitly reserved ``traj_horizon`` (often 125 frames), which
+            # made valid short merge episodes unsampleable.
+            future_frames = self.traj_horizon if self.return_positions else 0
+            max_start_exclusive = T - self.seq_len - future_frames
+            if max_start_exclusive <= 0:
+                raise RuntimeError(
+                    f"Selected sequence has no valid start: T={T}, seq_len={self.seq_len}, "
+                    f"future_frames={future_frames}"
+                )
+            start = np.random.randint(0, max_start_exclusive)
             end = start + self.seq_len
             data = self._load_file(fidx)
 

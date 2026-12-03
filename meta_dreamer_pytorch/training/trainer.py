@@ -162,7 +162,13 @@ class Trainer:
             n_surrounding=getattr(cfg, 'n_surrounding_vehicles', 5),
             merge_endpoints_path=getattr(cfg, 'merge_endpoints_path', ''),
             merge_zone_radius=getattr(cfg, 'merge_zone_radius', 25.0),
+            file_manifest=getattr(cfg, 'offline_manifest_path', None),
+            manifest_split=getattr(cfg, 'offline_manifest_split', 'train'),
         )
+        if not dataset.reward_targets_valid and cfg.loss_scales["rew"] != 0.0:
+            raise ValueError(
+                "The selected offline manifest has unlabeled rewards; set loss_scales['rew']=0 before training"
+            )
 
         print(f"\n[Phase 2] Offline WM training | {cfg.total_wm_steps} steps")
         print(f"[Phase 2] Data: {len(dataset._file_list)} files, "
@@ -336,6 +342,8 @@ class Trainer:
             n_surrounding=getattr(cfg, 'n_surrounding_vehicles', 5),
             merge_endpoints_path=getattr(cfg, 'merge_endpoints_path', ''),
             merge_zone_radius=getattr(cfg, 'merge_zone_radius', 25.0),
+            file_manifest=getattr(cfg, 'offline_manifest_path', None),
+            manifest_split=getattr(cfg, 'offline_manifest_split', 'train'),
         )
 
         print(f"\n[Phase 2 E2E] Joint WM+AC training | {cfg.total_wm_steps} steps")
@@ -495,6 +503,8 @@ class Trainer:
             seq_len=1, device=str(self.device),
             preload=cfg.preload_data,
             skip_resize=False,
+            file_manifest=getattr(cfg, 'offline_manifest_path', None),
+            manifest_split=getattr(cfg, 'offline_manifest_split', 'train'),
         )
 
         # Freeze world model
@@ -879,6 +889,8 @@ class Trainer:
             seq_len=1, device=str(self.device),
             preload=cfg.preload_data,
             skip_resize=False,
+            file_manifest=getattr(cfg, 'offline_manifest_path', None),
+            manifest_split=getattr(cfg, 'offline_manifest_split', 'train'),
         )
 
         # Freeze world model
@@ -970,6 +982,8 @@ class Trainer:
             merge_zone_frames=getattr(cfg, 'merge_zone_frames', 20),
             merge_endpoints_path=getattr(cfg, 'merge_endpoints_path', ''),
             merge_zone_radius=getattr(cfg, 'merge_zone_radius', 25.0),
+            file_manifest=getattr(cfg, 'offline_manifest_path', None),
+            manifest_split=getattr(cfg, 'offline_manifest_split', 'train'),
         )
         # Freeze world model
         for p in self.world_model.parameters():

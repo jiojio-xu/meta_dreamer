@@ -83,6 +83,8 @@ class Config:
 
     # --- Offline data ---
     data_dir: Optional[str] = None  # Path to exid_dreamer_data/loc{0,2,4,5,6}/
+    offline_manifest_path: Optional[str] = None  # Optional split-safe compact-sequence manifest
+    offline_manifest_split: str = "train"
     offline_cache_size: int = 512   # Number of npz mmap handles cached (lightweight)
     preload_data: bool = False      # Preload ALL npz into RAM (~3GB, eliminates I/O bottleneck)
 

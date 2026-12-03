@@ -52,6 +52,11 @@ def parse_args():
                    help="Regularization: sigreg (ours) | kl (DreamerV3)")
     p.add_argument("--data-dir", type=str, default=None,
                    help="Path to exid_dreamer_data/loc{0,2,4,5,6}/")
+    p.add_argument("--offline-manifest", type=str,
+                   help="Optional manifest that pins offline training to an explicit split/file list")
+    p.add_argument("--offline-split", choices=["train", "val", "test"], default="train")
+    p.add_argument("--reward-loss-scale", type=float, default=None,
+                   help="Override reward-head loss scale; compact PID cache requires 0 until reward sidecar is ready")
     p.add_argument("--logdir", type=str, default=None)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--total-steps", type=int, default=None)
@@ -176,6 +181,12 @@ def main():
     cfg.sigreg_target = args.sigreg_target
     cfg.kl_beta = args.kl_beta
     cfg.batch_size = args.batch_size
+    cfg.offline_manifest_path = args.offline_manifest
+    cfg.offline_manifest_split = args.offline_split
+    if args.reward_loss_scale is not None:
+        cfg.loss_scales["rew"] = args.reward_loss_scale
+    if cfg.offline_manifest_path and cfg.loss_scales["rew"] != 0.0:
+        raise ValueError("Manifest-backed compact PID sequences have unlabeled rewards; pass --reward-loss-scale 0")
     if args.batch_length is not None:
         cfg.batch_length = args.batch_length
     if args.log_every is not None:
