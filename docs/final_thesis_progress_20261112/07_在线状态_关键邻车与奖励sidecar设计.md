@@ -69,7 +69,9 @@ r_t = w_p\Delta s_t - w_\tau\phi(\mathrm{TTC}_{min,t}) - w_c a_t^2
 
 ### PID 结果的使用边界
 
-105 条流量平衡小集的参考 PID 批处理输出位于 `outputs/data_audit/pid_outcome_sidecar_v1.json`。其中 103 条为 `pid_diagnostic_pass`，2 条为 `pid_collision_control_failure`，且不存在真正越界。这里的失败**不是**离线人类轨迹或地图阶段标签失败：它只表示在相同交通回放下，PID 的实际动作使 ego 偏离人类时序并发生物理碰撞。
+第一轮固定速度 PID 的历史输出位于 `outputs/data_audit/pid_outcome_sidecar_v1.json`：103 条通过、2 条纵向滞后导致的追尾、0 条真正越界。它用于定位问题，但不是当前控制标签版本。
+
+当前冻结候选为 `outputs/data_audit/pid_outcome_sidecar_v2_progress015.json`：在相同的 105 条流量平衡小集上，保持前视距离 8 m 与速度 PID \(`Kp=0.45, Ki=0.10, Kd=0.05`\)，增加有界的路径进度速度修正 \(\Delta v=\mathrm{clip}(0.15e_s,-2,2)\) m/s。其完整结果为 **105/105** `pid_diagnostic_pass`、**0** 碰撞、**0** 真正越界、**105/105** 跑过参考稳定进入帧，平均/平均 P95 时间对齐位置误差为 **0.626/1.233 m**。该修正只补偿物理回放相对参考时钟的纵向相位差；它不是学习策略，也不包含碰撞预测或间隙接受逻辑。
 
 因此每条样本有三个彼此独立的使用掩码：
 
@@ -77,10 +79,10 @@ r_t = w_p\Delta s_t - w_\tau\phi(\mathrm{TTC}_{min,t}) - w_c a_t^2
 - `eligible_for_pid_applied_action_imitation`：仅保留 PID 诊断通过样本；
 - `eligible_for_risk_or_collision_learning`：保留 PID 碰撞案例，作为风险/corner-case 数据。
 
-这样不会把 PID 控制误差误写成“人类汇入失败”，也不会因过滤掉困难案例而让安全头只看到容易样本。
+这样不会把 PID 控制误差误写成“人类汇入失败”，也不会因过滤掉困难案例而让安全头只看到容易样本。v2 的 `applied_action` 可作为小集上真实闭环的候选动作监督；旧 v1 的两条碰撞仍保留在风险/corner-case 回归集中，不能因 v2 修复而被删除。
 
 ## 5. 10 GB RTX 3080 的训练边界
 
-RTX 3080（10,240 MiB）适合：64×64/84×84 BEV、混合精度、batch 4--16、短序列 16--32 的低维或小型视觉世界模型；也适合冻结视觉编码器后训练决策头、风险/进度头与候选动作预测器。完整 300×300 RGB、长序列、从头训练的大视觉 Dreamer 不适合单卡 10 GB。
+RTX 3080（10,240 MiB）适合低维风险/进度/决策头和短序列视觉微调；不适合沿用旧配置的 `batch=16, sequence=50`、300×300 RGB、带全分辨率重建的大视觉 Dreamer。实测当前 `metadrive-cuda` 环境、默认 300×300 CNN frontend 与像素重建目标：`batch=2, sequence=16` 单次前反向峰值约 **6.7 GiB**；`batch=2, sequence=24` 在反向阶段 OOM（还需约 2.06 GiB）。因此首轮上限固定为 `batch=2, sequence=16`，若需要更长上下文则使用 `batch=1, sequence=32` 或梯度累积；每次改变模型/分辨率都重新实测。
 
-首轮应优先使用已验证 checkpoint 做冻结编码器/短程微调，并在每个配置正式训练前用 10 个 batch 的显存探测确定 batch size。当前服务器 GPU 已可见且约 9.75 GB 空闲，但默认 Python 尚未安装 PyTorch；需单独创建 CUDA PyTorch 环境后再开始训练。
+可复现实测脚本为 `meta_dreamer_pytorch/scripts/diagnostics/probe_world_model_vram.py`，不会读取数据或改动 checkpoint。首轮应优先使用已验证 checkpoint 做冻结编码器/短程微调，并在正式训练前运行该脚本；服务器 `metadrive-cuda` 环境现已具备可用 CUDA PyTorch。

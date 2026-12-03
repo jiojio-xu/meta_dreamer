@@ -16,11 +16,15 @@ from pathlib import Path
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build online-use masks from PID rollout outcomes")
     parser.add_argument("--batch-summary", type=Path, required=True)
-    parser.add_argument("--collision-context", type=Path, required=True)
+    parser.add_argument("--collision-context", type=Path,
+                        help="Optional collision-geometry audit for the same rollout batch.")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     batch = json.loads(args.batch_summary.read_text(encoding="utf-8"))
-    collision_context = json.loads(args.collision_context.read_text(encoding="utf-8"))
+    collision_context = (
+        json.loads(args.collision_context.read_text(encoding="utf-8"))
+        if args.collision_context is not None else {"collisions": []}
+    )
     collision_by_id = {row["sample_id"]: row for row in collision_context["collisions"]}
     records = []
     for row in batch["rows"]:
@@ -39,7 +43,9 @@ def main() -> None:
                 use = "pid_missing_reference_entry"
             else:
                 use = "pid_diagnostic_pass"
-        collision_detail = collision_by_id.get(item["sample_id"])
+        # A context from another rollout configuration must never be attached
+        # merely because it has the same sample id.
+        collision_detail = collision_by_id.get(item["sample_id"]) if use == "pid_collision_control_failure" else None
         records.append({
             "sample_id": item["sample_id"], "location_id": int(item["location_id"]), "split": item["split"],
             "pid_outcome": use,
