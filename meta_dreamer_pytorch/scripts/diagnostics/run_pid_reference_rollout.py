@@ -90,7 +90,7 @@ def save_bev(env, destination: Path, height_m: float = 80.0) -> bool:
 
 
 def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps: int | None,
-        speed_kp: float, speed_ki: float, speed_kd: float) -> dict:
+        speed_kp: float, speed_ki: float, speed_kd: float, capture_images: bool) -> dict:
     # Import after PYTHONPATH is established so this file can be run both from
     # the repository and an offline git bundle clone on the GPU server.
     from metadrive.component.sensors.rgb_camera import RGBCamera
@@ -162,21 +162,20 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
     target_stable_step = max(0, int(item["mainline_stable_frame"]) - raw_start)
     horizon = min(t_len, max_steps) if max_steps else t_len
     scenario = ScenarioDescription(scenario_dict)
+    vehicle_config = dict(no_wheel_friction=False, show_navi_mark=False)
+    if capture_images:
+        vehicle_config["image_source"] = "rgb_camera"
     env = ScenarioOnlineEnv(config=dict(
         use_render=False,
-        image_observation=True,
+        image_observation=capture_images,
         agent_policy=ReferencePIDPolicy,
         horizon=horizon + 1,
         store_map=False,
         set_static=True,
         camera_smooth=False,
         decision_repeat=2,  # 2 * 0.02 s = exiD's 25 Hz
-        vehicle_config=dict(
-            no_wheel_friction=False,
-            show_navi_mark=False,
-            image_source="rgb_camera",
-        ),
-        sensors={"rgb_camera": (RGBCamera, 800, 600)},
+        vehicle_config=vehicle_config,
+        sensors={"rgb_camera": (RGBCamera, 800, 600)} if capture_images else {},
         norm_pixel=False,
         height_scale=0.01,
     ))
@@ -227,12 +226,12 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
                 "collision": bool(info.get("crash", False) or info.get("crash_vehicle", False)),
                 "out_of_road": bool(info.get("out_of_road", False) and not getattr(ego, "on_lane", False)),
             })
-            if step == 0:
+            if capture_images and step == 0:
                 name = "start"
                 path = out_dir / f"{item['sample_id']}_{name}.png"
                 if save_bev(env, path):
                     captured[name] = path.name
-            if step == target_stable_step:
+            if capture_images and step == target_stable_step:
                 name = "reference_stable_entry"
                 path = out_dir / f"{item['sample_id']}_{name}.png"
                 if save_bev(env, path):
@@ -255,7 +254,7 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
             if truncated:
                 end_reason = "truncated"
                 break
-        if records:
+        if capture_images and records:
             path = out_dir / f"{item['sample_id']}_end.png"
             if save_bev(env, path):
                 captured["end"] = path.name
@@ -282,6 +281,7 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
         "target_reference_stable_step": target_stable_step,
         "lookahead_m": lookahead_m,
         "speed_pid_gains": {"kp": speed_kp, "ki": speed_ki, "kd": speed_kd},
+        "capture_images": capture_images,
         "reference_coordinate_offset_m": reference_offset.tolist(),
         "steps": len(records),
         "end_reason": end_reason,
@@ -308,10 +308,12 @@ def main() -> None:
     parser.add_argument("--speed-kp", type=float, default=0.45)
     parser.add_argument("--speed-ki", type=float, default=0.10)
     parser.add_argument("--speed-kd", type=float, default=0.05)
+    parser.add_argument("--capture-images", action="store_true",
+                        help="Save start/stable-entry/end BEV frames; keep off for bulk runs.")
     args = parser.parse_args()
     item = select_sample(json.loads(args.selection.read_text(encoding="utf-8")), args.sample_id)
     result = run(item, args.data_dir, args.output_dir, args.lookahead_m, args.max_steps,
-                 args.speed_kp, args.speed_ki, args.speed_kd)
+                 args.speed_kp, args.speed_ki, args.speed_kd, args.capture_images)
     print(json.dumps(result, ensure_ascii=False))
 
 
