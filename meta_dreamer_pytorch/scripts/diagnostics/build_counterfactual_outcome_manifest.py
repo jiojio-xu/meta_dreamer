@@ -47,7 +47,11 @@ def main() -> None:
                 "steer_delta": job["steer_delta"],
                 "throttle_delta": job["throttle_delta"],
             },
-            "seed_min_valid_ttc_in_merge_s": job["seed_min_valid_ttc_in_merge_s"],
+            "seed_min_valid_ttc_in_merge_s": job.get(
+                "seed_min_valid_ttc_in_merge_s",
+                job.get("seed_context", {}).get("min_valid_ttc_in_merge_s"),
+            ),
+            "seed_context": job.get("seed_context", {}),
             "outcome": outcome,
             "collision": collision,
             "out_of_road": out_of_road,
