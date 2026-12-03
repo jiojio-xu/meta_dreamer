@@ -67,6 +67,18 @@ r_t = w_p\Delta s_t - w_\tau\phi(\mathrm{TTC}_{min,t}) - w_c a_t^2
 4. 在 MetaDrive 进行少量**真实闭环** PID 回放，记录真实 applied action、tracking error、碰撞/越界和环境 reward，校验 sidecar 语义；单纯 `ReplayEgoCarPolicy` 只用于地图、初始位置与渲染核验，不能报告为 PID 结果；
 5. 冻结 data hash，先运行小型动作条件 decision-head/低维世界模型基线，再决定是否微调完整视觉世界模型。
 
+### PID 结果的使用边界
+
+105 条流量平衡小集的参考 PID 批处理输出位于 `outputs/data_audit/pid_outcome_sidecar_v1.json`。其中 103 条为 `pid_diagnostic_pass`，2 条为 `pid_collision_control_failure`，且不存在真正越界。这里的失败**不是**离线人类轨迹或地图阶段标签失败：它只表示在相同交通回放下，PID 的实际动作使 ego 偏离人类时序并发生物理碰撞。
+
+因此每条样本有三个彼此独立的使用掩码：
+
+- `eligible_for_offline_human_trajectory_learning`：全部保留；
+- `eligible_for_pid_applied_action_imitation`：仅保留 PID 诊断通过样本；
+- `eligible_for_risk_or_collision_learning`：保留 PID 碰撞案例，作为风险/corner-case 数据。
+
+这样不会把 PID 控制误差误写成“人类汇入失败”，也不会因过滤掉困难案例而让安全头只看到容易样本。
+
 ## 5. 10 GB RTX 3080 的训练边界
 
 RTX 3080（10,240 MiB）适合：64×64/84×84 BEV、混合精度、batch 4--16、短序列 16--32 的低维或小型视觉世界模型；也适合冻结视觉编码器后训练决策头、风险/进度头与候选动作预测器。完整 300×300 RGB、长序列、从头训练的大视觉 Dreamer 不适合单卡 10 GB。
