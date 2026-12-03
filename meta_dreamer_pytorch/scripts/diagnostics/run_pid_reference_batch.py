@@ -76,6 +76,10 @@ def main() -> None:
     parser.add_argument("--speed-kd", type=float, default=0.05)
     parser.add_argument("--progress-speed-gain", type=float, default=0.0)
     parser.add_argument("--progress-speed-cap", type=float, default=2.0)
+    parser.add_argument("--export-sequence-dir", type=Path,
+                        help="Optional compact RGB/action sequence cache directory shared by child rollouts.")
+    parser.add_argument("--sequence-image-size", type=int, default=160)
+    parser.add_argument("--sequence-stride", type=int, default=2)
     args = parser.parse_args()
 
     selection = read_json(args.selection)
@@ -112,6 +116,12 @@ def main() -> None:
             ]
             if args.capture_images:
                 command.append("--capture-images")
+            if args.export_sequence_dir is not None:
+                command += [
+                    "--export-sequence-dir", str(args.export_sequence_dir),
+                    "--sequence-image-size", str(args.sequence_image_size),
+                    "--sequence-stride", str(args.sequence_stride),
+                ]
             step_started = time.time()
             result = subprocess.run(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             elapsed = time.time() - step_started
@@ -130,6 +140,12 @@ def main() -> None:
             "not_true_merge_success": True,
             "selection": str(args.selection), "data_dir": str(args.data_dir),
             "capture_images": args.capture_images,
+            "compact_sequence_export": None if args.export_sequence_dir is None else {
+                "directory": str(args.export_sequence_dir),
+                "image_size_px": args.sequence_image_size,
+                "stride_steps": args.sequence_stride,
+                "reward_status": "unlabeled_do_not_train_reward_head",
+            },
             "control": {
                 "lookahead_m": args.lookahead_m,
                 "speed_pid_gains": {"kp": args.speed_kp, "ki": args.speed_ki, "kd": args.speed_kd},

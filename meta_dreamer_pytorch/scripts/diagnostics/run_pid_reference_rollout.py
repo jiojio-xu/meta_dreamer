@@ -100,10 +100,20 @@ def save_bev(env, destination: Path, height_m: float = 80.0) -> bool:
     return bool(cv2.imwrite(str(destination), cv2.cvtColor(image, cv2.COLOR_RGB2BGR)))
 
 
+def resize_bev(image: np.ndarray, side_px: int) -> np.ndarray:
+    """Resize an RGB BEV frame for the compact visual-dynamics cache."""
+    import cv2
+
+    if side_px <= 0:
+        raise ValueError("sequence image size must be positive")
+    return cv2.resize(image, (side_px, side_px), interpolation=cv2.INTER_AREA)
+
+
 def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps: int | None,
         speed_kp: float, speed_ki: float, speed_kd: float, capture_images: bool,
         video_path: Path | None, video_fps: float, video_stride: int,
-        progress_speed_gain: float, progress_speed_cap: float) -> dict:
+        progress_speed_gain: float, progress_speed_cap: float,
+        sequence_dir: Path | None, sequence_image_size: int, sequence_stride: int) -> dict:
     # Import after PYTHONPATH is established so this file can be run both from
     # the repository and an offline git bundle clone on the GPU server.
     from metadrive.component.sensors.rgb_camera import RGBCamera
@@ -192,7 +202,7 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
     horizon = min(t_len, max_steps) if max_steps else t_len
     scenario = ScenarioDescription(scenario_dict)
     vehicle_config = dict(no_wheel_friction=False, show_navi_mark=False)
-    capture_media = capture_images or video_path is not None
+    capture_media = capture_images or video_path is not None or sequence_dir is not None
     if capture_media:
         vehicle_config["image_source"] = "rgb_camera"
     env = ScenarioOnlineEnv(config=dict(
@@ -220,6 +230,9 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
     out_dir.mkdir(parents=True, exist_ok=True)
     records: list[dict] = []
     captured: dict[str, str] = {}
+    sequence_images: list[np.ndarray] = []
+    sequence_actions: list[np.ndarray] = []
+    sequence_raw_frames: list[int] = []
     video_writer = None
     video_frames = 0
     reference_offset = np.zeros(2, dtype=np.float64)
@@ -244,7 +257,7 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
                             progress_speed_cap=progress_speed_cap)
         for step in range(horizon):
             observation, reward, terminated, truncated, info = env.step([0.0, 0.0])
-            del observation, reward
+            del observation
             position = np.asarray(ego.position[:2], dtype=np.float64)
             ref = positions[min(step, len(positions) - 1)]
             records.append({
@@ -261,7 +274,14 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
                 "action": last_action.tolist(),
                 "collision": bool(info.get("crash", False) or info.get("crash_vehicle", False)),
                 "out_of_road": bool(info.get("out_of_road", False) and not getattr(ego, "on_lane", False)),
+                "environment_reward": float(reward),
             })
+            if sequence_dir is not None and step % sequence_stride == 0:
+                image = capture_bev(env)
+                if image is not None:
+                    sequence_images.append(resize_bev(image, sequence_image_size))
+                    sequence_actions.append(last_action.copy())
+                    sequence_raw_frames.append(raw_start + step)
             if video_path is not None and step % video_stride == 0:
                 import cv2
 
@@ -324,12 +344,42 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
 
     arrays = {
         key: np.asarray([row[key] for row in records])
-        for key in ("step", "raw_frame", "position_error_m", "speed_mps", "reference_speed_mps", "pid_target_speed_mps", "progress_error_m", "on_lane", "collision", "out_of_road")
+        for key in ("step", "raw_frame", "position_error_m", "speed_mps", "reference_speed_mps", "pid_target_speed_mps", "progress_error_m", "on_lane", "collision", "out_of_road", "environment_reward")
     }
     arrays["position_m"] = np.asarray([row["position_m"] for row in records], dtype=np.float32)
     arrays["reference_position_m"] = np.asarray([row["reference_position_m"] for row in records], dtype=np.float32)
     arrays["action"] = np.asarray([row["action"] for row in records], dtype=np.float32)
     np.savez_compressed(out_dir / f"{item['sample_id']}_pid_rollout.npz", **arrays)
+    sequence_output = None
+    if sequence_dir is not None:
+        if not sequence_images:
+            raise RuntimeError("Compact sequence export requested but the camera produced no BEV frames")
+        sequence_dir.mkdir(parents=True, exist_ok=True)
+        sequence_output = sequence_dir / f"{item['sample_id']}_closed_loop_sequence.npz"
+        dones = np.zeros(len(sequence_images), dtype=bool)
+        if end_reason in {"collision", "out_of_road", "env_terminated", "truncated"}:
+            dones[-1] = True
+        # ``rewards`` is deliberately zeroed: environment reward has not yet
+        # been reconciled with the final TTC/progress/terminal reward contract.
+        # The actual raw value is retained separately for future audit, not
+        # silently used as an offline supervisory target.
+        np.savez_compressed(
+            sequence_output,
+            bev_images=np.asarray(sequence_images, dtype=np.uint8),
+            actions=np.asarray(sequence_actions, dtype=np.float32),
+            rewards=np.zeros(len(sequence_images), dtype=np.float32),
+            dones=dones,
+            frame=np.asarray(sequence_raw_frames, dtype=np.int32),
+            environment_reward=np.asarray([
+                records[min(i * sequence_stride, len(records) - 1)]["environment_reward"]
+                for i in range(len(sequence_images))
+            ], dtype=np.float32),
+            location_id=np.asarray(loc, dtype=np.int32),
+            recording_id=np.asarray(rec, dtype=np.int32),
+            track_id=np.asarray(track, dtype=np.int32),
+            sequence_stride_steps=np.asarray(sequence_stride, dtype=np.int32),
+            reward_status=np.asarray("unlabeled_do_not_train_reward_head"),
+        )
     reached_reference_entry = bool(records and records[-1]["step"] >= target_stable_step and end_reason not in {"collision", "out_of_road"})
     summary = {
         "schema_version": 1,
@@ -342,6 +392,11 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
         "speed_pid_gains": {"kp": speed_kp, "ki": speed_ki, "kd": speed_kd},
         "progress_speed_feedback": {"gain_mps_per_m": progress_speed_gain, "cap_mps": progress_speed_cap},
         "capture_images": capture_images,
+        "compact_sequence": None if sequence_output is None else {
+            "path": str(sequence_output), "image_size_px": sequence_image_size,
+            "stride_steps": sequence_stride, "frames": len(sequence_images),
+            "reward_status": "unlabeled_do_not_train_reward_head",
+        },
         "video": None if video_path is None else {
             "path": str(video_path), "fps": video_fps, "stride": video_stride,
             "frames": video_frames, "duration_s": video_frames / video_fps if video_fps > 0 else None,
@@ -383,12 +438,20 @@ def main() -> None:
     parser.add_argument("--video-fps", type=float, default=12.5)
     parser.add_argument("--video-stride", type=int, default=2,
                         help="Write every N simulation steps; default preserves 25 Hz wall time at 12.5 fps.")
+    parser.add_argument("--export-sequence-dir", type=Path,
+                        help="Write a compact, action-aligned RGB sequence NPZ for visual-dynamics smoke tests.")
+    parser.add_argument("--sequence-image-size", type=int, default=160)
+    parser.add_argument("--sequence-stride", type=int, default=2,
+                        help="Capture every N simulation steps; 2 gives 12.5 Hz from exiD's 25 Hz source.")
     args = parser.parse_args()
+    if args.sequence_image_size <= 0 or args.sequence_stride <= 0:
+        raise ValueError("sequence-image-size and sequence-stride must both be positive")
     item = select_sample(json.loads(args.selection.read_text(encoding="utf-8")), args.sample_id)
     result = run(item, args.data_dir, args.output_dir, args.lookahead_m, args.max_steps,
                  args.speed_kp, args.speed_ki, args.speed_kd, args.capture_images,
                  args.video_path, args.video_fps, args.video_stride,
-                 args.progress_speed_gain, args.progress_speed_cap)
+                 args.progress_speed_gain, args.progress_speed_cap,
+                 args.export_sequence_dir, args.sequence_image_size, args.sequence_stride)
     print(json.dumps(result, ensure_ascii=False))
 
 
