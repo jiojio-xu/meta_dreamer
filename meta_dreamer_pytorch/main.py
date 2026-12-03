@@ -385,7 +385,11 @@ def _quick_test(cfg):
 
 
 def _resume(trainer, ckpt_path):
-    ckpt = torch.load(ckpt_path, map_location=trainer.device)
+    # Checkpoints contain optimizer tensors as well as model weights.  Loading
+    # the complete object straight onto a 10 GB GPU temporarily duplicates the
+    # world model and can OOM before the first resumed backward pass.  Stage on
+    # CPU, copy only the required state dicts, then release the checkpoint.
+    ckpt = torch.load(ckpt_path, map_location="cpu")
     # strict=False: skip missing keys (e.g. phase_head not in old ckpts)
     trainer.world_model.load_state_dict(ckpt["world_model"], strict=False)
     if "actor" in ckpt:
@@ -393,6 +397,9 @@ def _resume(trainer, ckpt_path):
     if "critic" in ckpt:
         trainer.critic.load_state_dict(ckpt["critic"], strict=False)
     trainer.global_step = ckpt.get("global_step", 0)
+    del ckpt
+    if trainer.device.type == "cuda":
+        torch.cuda.empty_cache()
     print(f"[Main] Resumed from step {trainer.global_step}")
 
 
