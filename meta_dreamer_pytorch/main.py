@@ -55,8 +55,8 @@ def parse_args():
     p.add_argument("--logdir", type=str, default=None)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--total-steps", type=int, default=None)
-    p.add_argument("--bev-size", type=int, default=300,
-                   help="BEV input resolution (center-cropped from 400x300)")
+    p.add_argument("--bev-size", type=int, default=160,
+                   help="Square BEV input resolution after center crop/resize (default: 160 for 10 GB GPUs)")
     p.add_argument("--sigreg-lambda", type=float, default=0.1)
     p.add_argument("--sigreg-target", type=str, default="deter",
                    choices=["stoch", "deter", "logits", "deter+logits"],
@@ -84,7 +84,7 @@ def parse_args():
                    help="BEV downsampling: cnn (learnable strided conv) | unshuffle (lossless pixel unshuffle) | bilinear (not recommended)")
     p.add_argument("--cnn-factor", type=int, default=2,
                    choices=[2, 4],
-                   help="CNN downsampling factor: 2 (300→150) or 4 (300→75)")
+                   help="CNN downsampling factor after the configured BEV resize")
     p.add_argument("--e2e", action="store_true",
                    help="End-to-end: train WM+AC jointly in Phase 2 (skip Phase 3)")
     p.add_argument("--dapo", action="store_true",
@@ -218,8 +218,8 @@ def main():
     if cfg.bev_downsample in ("cnn", "unshuffle"):
         if cfg.preload_data:
             print("[Main] WARNING: --preload disabled for CNN/unshuffle mode "
-                  "(300x300 raw images too large for RAM, using mmap instead)")
-        cfg.preload_data = False  # CNN mode: raw images from mmap (too large for RAM)
+                  "(full-resolution raw images can be too large for RAM, using mmap instead)")
+        cfg.preload_data = False
     if args.wandb_run_name is not None:
         cfg.wandb_run_name = args.wandb_run_name
 

@@ -88,20 +88,20 @@ class CNNFrontend(nn.Module):
     Replaces bilinear resize with strided convolutions that learn to preserve
     task-relevant information (vehicles, lane markings, merge gaps).
 
-    2x mode: 300² → Conv(s=2) → 150² → Conv(s=1) → 150² → encoder
-    4x mode: 300² → Conv(s=2) → 150² → Conv(s=2) → 75² → encoder
+    2x mode: S² → Conv(s=2) → (S/2)² → refine → encoder
+    4x mode: S² → Conv(s=2) twice → (S/4)² → encoder
 
     The output feature map feeds directly into BEVEncoder, which sees it
     as a learned "pseudo-image" with out_channels channels.
     """
 
-    def __init__(self, in_channels=3, out_channels=64, factor=2, act=nn.ReLU):
+    def __init__(self, in_channels=3, out_channels=64, factor=2, input_size=300, act=nn.ReLU):
         super().__init__()
         self.factor = factor
         self.out_channels = out_channels
 
         if factor == 2:
-            # 300 → 150 (one stride-2), refine at 150
+            # S → S/2 (one stride-2), refine at S/2
             self.net = nn.Sequential(
                 nn.Conv2d(in_channels, 32, kernel_size=5, stride=2, padding=2),
                 act(),
@@ -110,7 +110,7 @@ class CNNFrontend(nn.Module):
                 nn.Conv2d(64, out_channels, kernel_size=3, stride=1, padding=1),
             )
         elif factor == 4:
-            # 300 → 150 → 75 (two stride-2), refine at 75
+            # S → S/2 → S/4 (two stride-2), refine at S/4
             self.net = nn.Sequential(
                 nn.Conv2d(in_channels, 32, kernel_size=5, stride=2, padding=2),
                 act(),
@@ -121,10 +121,12 @@ class CNNFrontend(nn.Module):
         else:
             raise ValueError(f"factor must be 2 or 4, got {factor}")
 
-        self._output_size = 300 // factor
+        if input_size <= 0 or input_size % factor:
+            raise ValueError(f"input_size={input_size} must be positive and divisible by factor={factor}")
+        self._output_size = input_size // factor
 
     def forward(self, x):
-        """x: (B, 3, H, W) raw BEV float [0,1], H=W=300 after center-crop"""
+        """x: (B, 3, S, S) raw BEV float [0,1] after center-crop and resize."""
         return self.net(x)
 
     @property
@@ -138,13 +140,13 @@ class PixelUnshuffleFrontend(nn.Module):
     Rearranges spatial pixels into channel dimension — zero information loss,
     unlike strided convolution which discards 75% of pixel values.
 
-    300²×3 → pixel_unshuffle(factor=2) → 150²×12 → conv refine → 150²×64
+    S²×3 → pixel_unshuffle(factor=2) → (S/factor)²×channels → conv refine
 
     Compares against CNNFrontend (strided conv) to measure the value of
     lossless downsampling for driving scene representation.
     """
 
-    def __init__(self, in_channels=3, out_channels=64, factor=2, act=nn.ReLU):
+    def __init__(self, in_channels=3, out_channels=64, factor=2, input_size=300, act=nn.ReLU):
         super().__init__()
         self.factor = factor
         self.out_channels = out_channels
@@ -159,10 +161,12 @@ class PixelUnshuffleFrontend(nn.Module):
             act(),
         )
 
-        self._output_size = 300 // factor
+        if input_size <= 0 or input_size % factor:
+            raise ValueError(f"input_size={input_size} must be positive and divisible by factor={factor}")
+        self._output_size = input_size // factor
 
     def forward(self, x):
-        """x: (B, 3, H, W) BEV float [0,1], H=W=300"""
+        """x: (B, 3, S, S) BEV float [0,1] with S divisible by ``factor``."""
         x = F.pixel_unshuffle(x, downscale_factor=self.factor)
         return self.net(x)
 

@@ -83,6 +83,8 @@ r_t = w_p\Delta s_t - w_\tau\phi(\mathrm{TTC}_{min,t}) - w_c a_t^2
 
 ## 5. 10 GB RTX 3080 的训练边界
 
-RTX 3080（10,240 MiB）适合低维风险/进度/决策头和短序列视觉微调；不适合沿用旧配置的 `batch=16, sequence=50`、300×300 RGB、带全分辨率重建的大视觉 Dreamer。实测当前 `metadrive-cuda` 环境、默认 300×300 CNN frontend 与像素重建目标：`batch=2, sequence=16` 单次前反向峰值约 **6.7 GiB**；`batch=2, sequence=24` 在反向阶段 OOM（还需约 2.06 GiB）。因此首轮上限固定为 `batch=2, sequence=16`，若需要更长上下文则使用 `batch=1, sequence=32` 或梯度累积；每次改变模型/分辨率都重新实测。
+RTX 3080（10,240 MiB）适合低维风险/进度/决策头和短序列视觉微调；不适合沿用旧配置的 `batch=16, sequence=50`、300×300 RGB、带全分辨率重建的大视觉 Dreamer。实测当前 `metadrive-cuda` 环境、300×300 CNN frontend 与像素重建目标：`batch=2, sequence=16` 单次前反向峰值约 **6.7 GiB**；`batch=2, sequence=24` 在反向阶段 OOM（还需约 2.06 GiB）。
+
+现已将输入链路改为可配置的方形 BEV：数据集先从原始 400×300 裁剪并 resize，再送入 CNN frontend；此前 CNN 模式跳过 resize，因而实际被隐式固定为 300×300。首轮紧凑配置固定为 **160×160、batch=4、sequence=32**，真实前反向峰值约 **7.0 GiB**；等价的 **160×160、batch=8、sequence=16** 同样约 7.0 GiB。前者保留更长时间上下文，作为视觉世界模型默认。每次改变模型/分辨率都重新实测。
 
 可复现实测脚本为 `meta_dreamer_pytorch/scripts/diagnostics/probe_world_model_vram.py`，不会读取数据或改动 checkpoint。首轮应优先使用已验证 checkpoint 做冻结编码器/短程微调，并在正式训练前运行该脚本；服务器 `metadrive-cuda` 环境现已具备可用 CUDA PyTorch。

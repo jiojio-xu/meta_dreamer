@@ -14,12 +14,15 @@ from typing import List, Optional
 @dataclass
 class Config:
     # --- Observation ---
-    bev_size: int = 300         # BEV input resolution (center-cropped from 400×300)
+    # 160 keeps the full merge geometry while fitting a real image-reconstruction
+    # world-model update on a 10 GB RTX 3080.  Legacy 300×300 checkpoints retain
+    # their saved configuration when loaded.
+    bev_size: int = 160
     input_channels: int = 3     # RGB channels
 
     # --- BEV downsampling: always use a strided frontend (no bilinear resize) ---
     bev_downsample: str = "cnn"  # "cnn" | "unshuffle" | "bilinear"
-    cnn_factor: int = 2         # Downsampling factor: 2 (300→150) or 4 (300→75)
+    cnn_factor: int = 2         # Downsampling factor: 2 (160→80) or 4 (160→40)
 
     # --- Action ---
     action_dim: int = 2         # [steering, throttle]

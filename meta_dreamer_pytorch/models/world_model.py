@@ -95,6 +95,7 @@ class WorldModel(nn.Module):
                 in_channels=c.input_channels,
                 out_channels=64,
                 factor=self.cnn_factor,
+                input_size=c.bev_size,
             )
             enc_input_channels = 64
             enc_input_size = self.cnn_frontend.output_size
@@ -103,6 +104,7 @@ class WorldModel(nn.Module):
                 in_channels=c.input_channels,
                 out_channels=64,
                 factor=self.cnn_factor,
+                input_size=c.bev_size,
             )
             enc_input_channels = 64
             enc_input_size = self.cnn_frontend.output_size
@@ -276,12 +278,13 @@ class WorldModel(nn.Module):
     def encode(self, obs):
         """obs: (batch, C, H, W) -> (batch, embed_dim)"""
         if self.cnn_frontend is not None:
-            # CNNFrontend was trained on 300x300; during P4 eval the BEV
-            # may arrive at 64x64, which would produce the wrong flat_size
-            # for BEVEncoder's linear head (1024 vs 25600).
-            if obs.shape[-1] != 300:
+            # The frontend and encoder are instantiated for ``bev_size``.
+            # Online render sensors can use a different size, so normalize
+            # them here rather than silently feeding a mismatched flattening
+            # geometry into the encoder.
+            if obs.shape[-1] != self.config.bev_size or obs.shape[-2] != self.config.bev_size:
                 obs = F.interpolate(
-                    obs, size=(300, 300),
+                    obs, size=(self.config.bev_size, self.config.bev_size),
                     mode='bilinear', align_corners=False,
                 )
             obs = self.cnn_frontend(obs)

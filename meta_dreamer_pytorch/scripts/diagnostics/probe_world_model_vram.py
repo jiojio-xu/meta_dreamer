@@ -28,8 +28,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Synthetic single-step VRAM probe for the exiD world model")
     parser.add_argument("--batch-size", type=int, default=2)
     parser.add_argument("--seq-len", type=int, default=16)
-    parser.add_argument("--image-size", type=int, default=300,
-                        help="Square BEV size. The current CNN frontend is calibrated for 300 only.")
+    parser.add_argument("--image-size", type=int, default=160,
+                        help="Square BEV size after dataset crop/resize.")
     parser.add_argument("--decoder-free", action="store_true",
                         help="Measure the Barlow/JEPA-style objective without pixel reconstruction.")
     args = parser.parse_args()
@@ -38,10 +38,10 @@ def main() -> None:
         raise RuntimeError("CUDA is required for a VRAM probe")
     if args.batch_size < 1 or args.seq_len < 2:
         raise ValueError("batch-size must be >= 1 and seq-len must be >= 2")
-    if args.image_size != 300:
-        raise ValueError("The current learnable BEV frontend has a fixed 300-pixel calibration")
-
     cfg = Config()
+    if args.image_size % cfg.cnn_factor:
+        raise ValueError(f"image-size must be divisible by cnn_factor={cfg.cnn_factor}")
+    cfg.bev_size = args.image_size
     cfg.batch_size = args.batch_size
     cfg.batch_length = args.seq_len
     cfg.use_decoder = not args.decoder_free

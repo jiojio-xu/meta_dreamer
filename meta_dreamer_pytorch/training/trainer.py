@@ -148,7 +148,10 @@ class Trainer:
             seq_len=cfg.batch_length, device=str(self.device),
             cache_size=cfg.offline_cache_size,
             preload=cfg.preload_data,
-            skip_resize=(getattr(cfg, 'bev_downsample', 'bilinear') in ('cnn', 'unshuffle')),
+            # The frontend downsamples only after the dataset has resized the
+            # raw 400×300 crop to cfg.bev_size.  Skipping this resize used to
+            # pin CNN mode to an implicit 300×300 input.
+            skip_resize=False,
             return_phase_labels=(getattr(cfg, 'use_phase_head', False) or
                                   getattr(cfg, 'rssm_phase_conditional', False)),
             merge_zone_frames=getattr(cfg, 'merge_zone_frames', 20),
@@ -322,7 +325,7 @@ class Trainer:
             seq_len=cfg.batch_length, device=str(self.device),
             cache_size=cfg.offline_cache_size,
             preload=cfg.preload_data,
-            skip_resize=(getattr(cfg, 'bev_downsample', 'bilinear') in ('cnn', 'unshuffle')),
+            skip_resize=False,
             return_phase_labels=(getattr(cfg, 'use_phase_head', False) or
                                   getattr(cfg, 'rssm_phase_conditional', False)),
             merge_zone_frames=getattr(cfg, 'merge_zone_frames', 20),
@@ -491,7 +494,7 @@ class Trainer:
             cfg.data_dir, bev_size=cfg.bev_size,
             seq_len=1, device=str(self.device),
             preload=cfg.preload_data,
-            skip_resize=(getattr(cfg, 'bev_downsample', 'bilinear') in ('cnn', 'unshuffle')),
+            skip_resize=False,
         )
 
         # Freeze world model
@@ -875,7 +878,7 @@ class Trainer:
             cfg.data_dir, bev_size=cfg.bev_size,
             seq_len=1, device=str(self.device),
             preload=cfg.preload_data,
-            skip_resize=(getattr(cfg, 'bev_downsample', 'bilinear') in ('cnn', 'unshuffle')),
+            skip_resize=False,
         )
 
         # Freeze world model
@@ -962,7 +965,7 @@ class Trainer:
             seq_len=seq_len, device=str(self.device),
             cache_size=cfg.offline_cache_size,
             preload=cfg.preload_data,
-            skip_resize=(getattr(cfg, 'bev_downsample', 'bilinear') in ('cnn', 'unshuffle')),
+            skip_resize=False,
             return_phase_labels=use_moe,  # Only need phase for MoE
             merge_zone_frames=getattr(cfg, 'merge_zone_frames', 20),
             merge_endpoints_path=getattr(cfg, 'merge_endpoints_path', ''),
