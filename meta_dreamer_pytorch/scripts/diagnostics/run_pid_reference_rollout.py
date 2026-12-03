@@ -39,7 +39,9 @@ _REFERENCE: dict[str, np.ndarray | float] = {}
 
 
 def configure_reference(positions: np.ndarray, speeds: np.ndarray, dt: float,
-                        progress_speed_gain: float = 0.0, progress_speed_cap: float = 0.0) -> None:
+                        progress_speed_gain: float = 0.0, progress_speed_cap: float = 0.0,
+                        perturb_start_step: int | None = None, perturb_duration_steps: int = 0,
+                        perturb_steer_delta: float = 0.0, perturb_throttle_delta: float = 0.0) -> None:
     """Set a process-local reference consumed by :class:`ReferencePIDPolicy`."""
     global _REFERENCE
     _REFERENCE = {
@@ -48,6 +50,10 @@ def configure_reference(positions: np.ndarray, speeds: np.ndarray, dt: float,
         "dt": float(dt),
         "progress_speed_gain": float(progress_speed_gain),
         "progress_speed_cap": float(progress_speed_cap),
+        "perturb_start_step": perturb_start_step,
+        "perturb_duration_steps": int(perturb_duration_steps),
+        "perturb_steer_delta": float(perturb_steer_delta),
+        "perturb_throttle_delta": float(perturb_throttle_delta),
     }
 
 
@@ -113,7 +119,9 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
         speed_kp: float, speed_ki: float, speed_kd: float, capture_images: bool,
         video_path: Path | None, video_fps: float, video_stride: int,
         progress_speed_gain: float, progress_speed_cap: float,
-        sequence_dir: Path | None, sequence_image_size: int, sequence_stride: int) -> dict:
+        sequence_dir: Path | None, sequence_image_size: int, sequence_stride: int,
+        perturb_anchor: str, perturb_duration_steps: int,
+        perturb_steer_delta: float, perturb_throttle_delta: float) -> dict:
     # Import after PYTHONPATH is established so this file can be run both from
     # the repository and an offline git bundle clone on the GPU server.
     from metadrive.component.sensors.rgb_camera import RGBCamera
@@ -124,6 +132,7 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
     last_action = np.zeros(2, dtype=np.float32)
     last_progress_error = 0.0
     last_target_speed = 0.0
+    last_perturbation_active = False
 
     class ReferencePIDPolicy(BasePolicy):
         """Geometric pure-pursuit steering plus GT-speed PID.
@@ -140,7 +149,7 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
             self.prev_error = 0.0
 
         def act(self, agent_id=None):
-            nonlocal last_action, last_progress_error, last_target_speed
+            nonlocal last_action, last_progress_error, last_target_speed, last_perturbation_active
             del agent_id
             positions = _REFERENCE["positions"]
             speeds = _REFERENCE["speeds"]
@@ -179,6 +188,13 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
             derivative = (speed_error - self.prev_error) / dt
             self.prev_error = speed_error
             throttle = float(np.clip(self._KP * speed_error + self._KI * self.integral + self._KD * derivative, -1.0, 1.0))
+            perturb_start = _REFERENCE["perturb_start_step"]
+            last_perturbation_active = bool(
+                perturb_start is not None and int(perturb_start) <= index < int(perturb_start) + int(_REFERENCE["perturb_duration_steps"])
+            )
+            if last_perturbation_active:
+                steer = float(np.clip(steer + float(_REFERENCE["perturb_steer_delta"]), -1.0, 1.0))
+                throttle = float(np.clip(throttle + float(_REFERENCE["perturb_throttle_delta"]), -1.0, 1.0))
             self.step += 1
             last_action = np.asarray([steer, throttle], dtype=np.float32)
             return last_action
@@ -199,6 +215,15 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
 
     raw_start = int(scenario_dict["metadata"]["frame_range"][0])
     target_stable_step = max(0, int(item["mainline_stable_frame"]) - raw_start)
+    anchor_frames = {
+        "none": None,
+        "corridor_entry": item.get("merge_zone_entry_frame"),
+        "mainline_cross": item.get("mainline_cross_frame"),
+    }
+    if perturb_anchor not in anchor_frames:
+        raise ValueError(f"Unknown perturb anchor: {perturb_anchor}")
+    anchor_frame = anchor_frames[perturb_anchor]
+    perturb_start_step = None if anchor_frame is None else max(0, int(anchor_frame) - raw_start)
     horizon = min(t_len, max_steps) if max_steps else t_len
     scenario = ScenarioDescription(scenario_dict)
     vehicle_config = dict(no_wheel_friction=False, show_navi_mark=False)
@@ -254,7 +279,11 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
         positions = positions + reference_offset
         configure_reference(positions, speeds, dt=1.0 / 25.0,
                             progress_speed_gain=progress_speed_gain,
-                            progress_speed_cap=progress_speed_cap)
+                            progress_speed_cap=progress_speed_cap,
+                            perturb_start_step=perturb_start_step,
+                            perturb_duration_steps=perturb_duration_steps,
+                            perturb_steer_delta=perturb_steer_delta,
+                            perturb_throttle_delta=perturb_throttle_delta)
         for step in range(horizon):
             observation, reward, terminated, truncated, info = env.step([0.0, 0.0])
             del observation
@@ -275,6 +304,7 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
                 "collision": bool(info.get("crash", False) or info.get("crash_vehicle", False)),
                 "out_of_road": bool(info.get("out_of_road", False) and not getattr(ego, "on_lane", False)),
                 "environment_reward": float(reward),
+                "perturbation_active": last_perturbation_active,
             })
             if sequence_dir is not None and step % sequence_stride == 0:
                 image = capture_bev(env)
@@ -344,7 +374,7 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
 
     arrays = {
         key: np.asarray([row[key] for row in records])
-        for key in ("step", "raw_frame", "position_error_m", "speed_mps", "reference_speed_mps", "pid_target_speed_mps", "progress_error_m", "on_lane", "collision", "out_of_road", "environment_reward")
+        for key in ("step", "raw_frame", "position_error_m", "speed_mps", "reference_speed_mps", "pid_target_speed_mps", "progress_error_m", "on_lane", "collision", "out_of_road", "environment_reward", "perturbation_active")
     }
     arrays["position_m"] = np.asarray([row["position_m"] for row in records], dtype=np.float32)
     arrays["reference_position_m"] = np.asarray([row["reference_position_m"] for row in records], dtype=np.float32)
@@ -391,6 +421,11 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
         "lookahead_m": lookahead_m,
         "speed_pid_gains": {"kp": speed_kp, "ki": speed_ki, "kd": speed_kd},
         "progress_speed_feedback": {"gain_mps_per_m": progress_speed_gain, "cap_mps": progress_speed_cap},
+        "counterfactual_perturbation": {
+            "anchor": perturb_anchor, "start_step": perturb_start_step,
+            "duration_steps": perturb_duration_steps, "steer_delta": perturb_steer_delta,
+            "throttle_delta": perturb_throttle_delta,
+        },
         "capture_images": capture_images,
         "compact_sequence": None if sequence_output is None else {
             "path": str(sequence_output), "image_size_px": sequence_image_size,
@@ -443,15 +478,24 @@ def main() -> None:
     parser.add_argument("--sequence-image-size", type=int, default=160)
     parser.add_argument("--sequence-stride", type=int, default=2,
                         help="Capture every N simulation steps; 2 gives 12.5 Hz from exiD's 25 Hz source.")
+    parser.add_argument("--perturb-anchor", choices=("none", "corridor_entry", "mainline_cross"), default="none",
+                        help="Optional time-free map-phase anchor for a bounded counterfactual action pulse.")
+    parser.add_argument("--perturb-duration-steps", type=int, default=25)
+    parser.add_argument("--perturb-steer-delta", type=float, default=0.0)
+    parser.add_argument("--perturb-throttle-delta", type=float, default=0.0)
     args = parser.parse_args()
     if args.sequence_image_size <= 0 or args.sequence_stride <= 0:
         raise ValueError("sequence-image-size and sequence-stride must both be positive")
+    if args.perturb_duration_steps < 0:
+        raise ValueError("perturb-duration-steps cannot be negative")
     item = select_sample(json.loads(args.selection.read_text(encoding="utf-8")), args.sample_id)
     result = run(item, args.data_dir, args.output_dir, args.lookahead_m, args.max_steps,
                  args.speed_kp, args.speed_ki, args.speed_kd, args.capture_images,
                  args.video_path, args.video_fps, args.video_stride,
                  args.progress_speed_gain, args.progress_speed_cap,
-                 args.export_sequence_dir, args.sequence_image_size, args.sequence_stride)
+                 args.export_sequence_dir, args.sequence_image_size, args.sequence_stride,
+                 args.perturb_anchor, args.perturb_duration_steps,
+                 args.perturb_steer_delta, args.perturb_throttle_delta)
     print(json.dumps(result, ensure_ascii=False))
 
 
