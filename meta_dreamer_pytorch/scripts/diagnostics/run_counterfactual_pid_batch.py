@@ -45,6 +45,7 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--progress-speed-gain", type=float, default=0.15)
     parser.add_argument("--progress-speed-cap", type=float, default=2.0)
+    parser.add_argument("--capture-safety", action="store_true")
     args = parser.parse_args()
 
     spec = read(args.jobs)
@@ -69,6 +70,8 @@ def main() -> None:
                 "--perturb-anchor", job["anchor"], "--perturb-duration-steps", str(job["duration_steps"]),
                 "--perturb-steer-delta", str(job["steer_delta"]), "--perturb-throttle-delta", str(job["throttle_delta"]),
             ]
+            if args.capture_safety:
+                command.append("--capture-safety")
             began = time.time()
             result = subprocess.run(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             (job_dir / "runner.log").write_text(result.stdout, encoding="utf-8")

@@ -121,13 +121,16 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
         progress_speed_gain: float, progress_speed_cap: float,
         sequence_dir: Path | None, sequence_image_size: int, sequence_stride: int,
         perturb_anchor: str, perturb_duration_steps: int,
-        perturb_steer_delta: float, perturb_throttle_delta: float) -> dict:
+        perturb_steer_delta: float, perturb_throttle_delta: float, capture_safety: bool = False) -> dict:
     # Import after PYTHONPATH is established so this file can be run both from
     # the repository and an offline git bundle clone on the GPU server.
     from metadrive.component.sensors.rgb_camera import RGBCamera
     from metadrive.envs.scenario_env import ScenarioOnlineEnv
     from metadrive.policy.base_policy import BasePolicy
     from metadrive.scenario.scenario_description import ScenarioDescription
+    from metadrive.component.vehicle.base_vehicle import BaseVehicle
+    from metadrive.policy.replay_policy import ReplayTrafficParticipantPolicy
+    from meta_dreamer_pytorch.experiment_pipeline.live_ttc import nearest_conflicts
 
     last_action = np.zeros(2, dtype=np.float32)
     last_progress_error = 0.0
@@ -306,6 +309,43 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
                 "environment_reward": float(reward),
                 "perturbation_active": last_perturbation_active,
             })
+            if capture_safety:
+                # Replay actors are static bodies whose Bullet velocity can be
+                # zero; read velocity from the replay policy at its actual
+                # episode index, while positions/headings come from the live
+                # spawned objects after manager updates.
+                manager = env.engine.traffic_manager
+                objects = []
+                for object_id, other in manager.spawned_objects.items():
+                    if not isinstance(other, BaseVehicle) or not env.engine.has_policy(object_id, ReplayTrafficParticipantPolicy):
+                        continue
+                    policy = env.engine.get_policy(object_id)
+                    index = int(policy.episode_step)
+                    if index >= len(policy.traj_info) or policy.traj_info[index] is None:
+                        continue
+                    replay = policy.traj_info[index]
+                    objects.append({'id': int(manager._obj_id_to_scenario_id[object_id]),
+                                    'position': np.asarray(other.position[:2], dtype=float),
+                                    'velocity': np.asarray(replay['velocity'][:2], dtype=float),
+                                    'heading': float(other.heading_theta), 'length': float(other.LENGTH), 'width': float(other.WIDTH)})
+                ego_state = {'position': position, 'velocity': np.asarray(ego.velocity[:2], dtype=float),
+                             'heading': float(ego.heading_theta), 'length': float(ego.LENGTH), 'width': float(ego.WIDTH)}
+                conflicts = nearest_conflicts(ego_state, objects)
+                nearby = sorted(objects, key=lambda obj: float(np.linalg.norm(obj['position'] - position)))[:12]
+                snapshot = np.full((12, 8), np.nan, dtype=np.float32)
+                for j, obj in enumerate(nearby):
+                    snapshot[j] = [obj['id'], *obj['position'], *obj['velocity'], obj['heading'], obj['length'], obj['width']]
+                records[-1].update({'ego_velocity': ego_state['velocity'], 'ego_heading': ego_state['heading'],
+                                    'ego_dimensions': [ego_state['length'], ego_state['width']], 'nearby': snapshot,
+                                    'traffic_count': len(objects), 'any_overlap': conflicts['overlap'],
+                                    'min_ttc': conflicts['min_ttc'], 'min_ttc_id': conflicts['min_ttc_id'],
+                                    'swept_ttc': conflicts['swept_ttc'], 'swept_id': conflicts['swept_id']})
+                for role in ('front', 'rear'):
+                    candidate = conflicts[role]
+                    records[-1][f'{role}_ttc'] = candidate['ttc'] if candidate else np.nan
+                    records[-1][f'{role}_gap'] = candidate['gap'] if candidate else np.nan
+                    records[-1][f'{role}_closing'] = candidate['closing_speed'] if candidate else np.nan
+                    records[-1][f'{role}_id'] = candidate['id'] if candidate else -1
             if sequence_dir is not None and step % sequence_stride == 0:
                 image = capture_bev(env)
                 if image is not None:
@@ -389,6 +429,14 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
     arrays["position_m"] = np.asarray([row["position_m"] for row in records], dtype=np.float32)
     arrays["reference_position_m"] = np.asarray([row["reference_position_m"] for row in records], dtype=np.float32)
     arrays["action"] = np.asarray([row["action"] for row in records], dtype=np.float32)
+    if capture_safety:
+        # The simulation step is recorded after env.step; reference raw_frame
+        # is its previous reference index. Replay traffic was audited against
+        # raw_frame + 1 (the final step may have no active replay traffic).
+        arrays['safety_traffic_raw_frame'] = arrays['raw_frame'] + 1
+        for key in ('ego_velocity', 'ego_heading', 'ego_dimensions', 'nearby', 'traffic_count', 'any_overlap', 'min_ttc', 'min_ttc_id', 'swept_ttc', 'swept_id',
+                    'front_ttc', 'front_gap', 'front_closing', 'front_id', 'rear_ttc', 'rear_gap', 'rear_closing', 'rear_id'):
+            arrays[f'safety_{key}'] = np.asarray([row[key] for row in records])
     np.savez_compressed(out_dir / f"{item['sample_id']}_pid_rollout.npz", **arrays)
     sequence_output = None
     if sequence_dir is not None:
@@ -493,6 +541,7 @@ def main() -> None:
     parser.add_argument("--perturb-duration-steps", type=int, default=25)
     parser.add_argument("--perturb-steer-delta", type=float, default=0.0)
     parser.add_argument("--perturb-throttle-delta", type=float, default=0.0)
+    parser.add_argument("--capture-safety", action="store_true", help="Record synchronized simulator ego and replay-traffic safety state")
     args = parser.parse_args()
     if args.sequence_image_size <= 0 or args.sequence_stride <= 0:
         raise ValueError("sequence-image-size and sequence-stride must both be positive")
@@ -505,7 +554,7 @@ def main() -> None:
                  args.progress_speed_gain, args.progress_speed_cap,
                  args.export_sequence_dir, args.sequence_image_size, args.sequence_stride,
                  args.perturb_anchor, args.perturb_duration_steps,
-                 args.perturb_steer_delta, args.perturb_throttle_delta)
+                 args.perturb_steer_delta, args.perturb_throttle_delta, args.capture_safety)
     print(json.dumps(result, ensure_ascii=False))
 
 
