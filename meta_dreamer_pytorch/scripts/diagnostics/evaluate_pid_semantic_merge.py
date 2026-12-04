@@ -21,6 +21,7 @@ def main() -> None:
     parser.add_argument("--lanelet-dir", type=Path, required=True)
     parser.add_argument("--map-dir", type=Path, required=True)
     parser.add_argument("--stable-mainline-steps", type=int, default=25)
+    parser.add_argument("--counterfactual", action="store_true", help="Read nested job directories from a counterfactual batch")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     batch = json.loads(args.batch_summary.read_text(encoding="utf-8"))
@@ -29,13 +30,15 @@ def main() -> None:
     for row in batch["rows"]:
         if row["status"] not in {"completed", "resumed"}:
             continue
-        summary, item = row["summary"], row["item"]
+        summary = row["summary"]
+        item = summary["sample"] if args.counterfactual else row["item"]
         loc, sample_id = int(item["location_id"]), item["sample_id"]
         if loc not in maps:
             maps[loc] = MapSemanticResolver.from_files(
                 args.lanelet_dir / f"location{loc}.osm", args.map_dir / f"exid_loc{loc}_orig.net.xml"
             )
-        with np.load(args.rollout_dir / f"{sample_id}_pid_rollout.npz", allow_pickle=False) as rollout:
+        rollout_dir = args.rollout_dir / row["job"]["job_id"] if args.counterfactual else args.rollout_dir
+        with np.load(rollout_dir / f"{sample_id}_pid_rollout.npz", allow_pickle=False) as rollout:
             position = rollout["position_m"].astype(np.float64)
             collisions = rollout["collision"].astype(bool)
             out_of_roads = rollout["out_of_road"].astype(bool)
@@ -67,7 +70,8 @@ def main() -> None:
             outcome = "out_of_road"
         else:
             outcome = "timeout_or_no_semantic_success"
-        records.append({"sample_id": sample_id, "location_id": loc, "split": item["split"], "outcome": outcome,
+        records.append({"sample_id": sample_id, "job_id": row["job"]["job_id"] if args.counterfactual else None,
+                        "location_id": loc, "split": item["split"], "outcome": outcome,
                         "semantic_success": outcome == "semantic_success", "first_mainline_step": first_mainline,
                         "confirmed_success_step": success_step, "semantic_state_counts": dict(Counter(states)),
                         "first_terminal_step": terminal_step,
