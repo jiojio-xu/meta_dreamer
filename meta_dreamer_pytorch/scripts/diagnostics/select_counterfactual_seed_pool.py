@@ -41,6 +41,8 @@ def main() -> None:
     parser.add_argument("--max-per-recording", type=int, default=3)
     parser.add_argument("--min-anchor-separation-frames", type=int, default=250)
     parser.add_argument("--seed", type=int, default=20261204)
+    parser.add_argument("--exclude-selection", type=Path,
+                        help="Exclude sample IDs from a previous seed/triage selection")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.per_location < 3 or args.per_location % 3:
@@ -50,8 +52,14 @@ def main() -> None:
 
     manifest = json.loads(args.experiment_manifest.read_text(encoding="utf-8"))
     profiles = {row["sample_id"]: row for row in json.loads(args.density_profiles.read_text(encoding="utf-8"))["profiles"]}
+    excluded = set()
+    if args.exclude_selection:
+        previous = json.loads(args.exclude_selection.read_text(encoding="utf-8"))
+        excluded = {row["sample_id"] for row in previous["selections"]["train"]}
     candidates_by_loc: dict[int, list[dict]] = defaultdict(list)
     for item in manifest["splits"]["train"]["verified_completion"]:
+        if item["sample_id"] in excluded:
+            continue
         profile = profiles.get(item["sample_id"])
         if profile is None:
             raise KeyError(f"density profile missing: {item['sample_id']}")
@@ -105,6 +113,8 @@ def main() -> None:
             "min_mainline_cross_anchor_separation_frames": args.min_anchor_separation_frames,
             "ranking": "SHA-256(seed, density_bin, sample_id)",
             "seed": args.seed,
+            "excluded_sample_count": len(excluded),
+            "excluded_selection": str(args.exclude_selection) if args.exclude_selection else None,
         },
         "summary": summary,
         # Key-neighbour builder consumes this existing selection schema.
