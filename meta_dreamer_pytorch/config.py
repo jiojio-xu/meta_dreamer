@@ -21,8 +21,9 @@ class Config:
     input_channels: int = 3     # RGB channels
 
     # --- BEV downsampling: always use a strided frontend (no bilinear resize) ---
-    bev_downsample: str = "cnn"  # "cnn" | "unshuffle" | "bilinear"
+    bev_downsample: str = "cnn"  # "none" | "cnn" | "unshuffle" | "bilinear"
     cnn_factor: int = 2         # Downsampling factor: 2 (160→80) or 4 (160→40)
+    encoder_pool_size: int = 4  # Spatial-fidelity ablation uses 8
 
     # --- Action ---
     action_dim: int = 2         # [steering, throttle]
@@ -53,6 +54,7 @@ class Config:
     # MSE averages uncertain vehicle locations into blurry blobs. L1 preserves
     # BEV lane/vehicle edges better; old checkpoints retain their own state.
     reconstruction_loss: str = "l1"  # "l1" | "mse"
+    reconstruction_edge_weight: float = 0.0  # Extra gradient loss for sparse lane/vehicle edges
     barlow_lambda: float = 0.005  # Barlow Twins weight (decoder-free only)
     barlow_k: int = 1           # Temporal offset for Barlow alignment
 

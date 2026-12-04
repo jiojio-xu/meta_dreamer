@@ -119,6 +119,7 @@ class WorldModel(nn.Module):
             input_size=enc_input_size,
             embed_dim=c.embed_dim,
             depth=c.enc_depth,
+            pool_size=getattr(c, 'encoder_pool_size', 4),
         )
 
         # RSSM with configurable regularization (SIGReg or KL)
@@ -400,11 +401,14 @@ class WorldModel(nn.Module):
             recon = recon.reshape(seq_len, batch, *obs_seq.shape[2:])
             obs_symlog = torch.sign(obs_seq.float()) * torch.log1p(torch.abs(obs_seq.float()))
             if getattr(self.config, "reconstruction_loss", "l1") == "l1":
-                rec_loss = F.l1_loss(recon, obs_symlog)
+                pixel_loss = F.l1_loss(recon, obs_symlog)
             elif self.config.reconstruction_loss == "mse":
-                rec_loss = F.mse_loss(recon, obs_symlog)
+                pixel_loss = F.mse_loss(recon, obs_symlog)
             else:
                 raise ValueError(f"Unknown reconstruction loss: {self.config.reconstruction_loss}")
+            edge_loss = (F.l1_loss(recon[..., 1:] - recon[..., :-1], obs_symlog[..., 1:] - obs_symlog[..., :-1]) +
+                         F.l1_loss(recon[..., 1:, :] - recon[..., :-1, :], obs_symlog[..., 1:, :] - obs_symlog[..., :-1, :]))
+            rec_loss = pixel_loss + getattr(self.config, "reconstruction_edge_weight", 0.0) * edge_loss
             barlow_loss = torch.tensor(0.0, device=device)
         else:
             rec_loss = torch.tensor(0.0, device=device)

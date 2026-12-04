@@ -87,11 +87,15 @@ def parse_args():
     p.add_argument("--preload", action="store_true",
                    help="Preload all npz files into RAM (eliminates I/O bottleneck)")
     p.add_argument("--bev-downsample", type=str, default="cnn",
-                   choices=["bilinear", "cnn", "unshuffle"],
+                   choices=["none", "bilinear", "cnn", "unshuffle"],
                    help="BEV downsampling: cnn (learnable strided conv) | unshuffle (lossless pixel unshuffle) | bilinear (not recommended)")
     p.add_argument("--cnn-factor", type=int, default=2,
                    choices=[2, 4],
                    help="CNN downsampling factor after the configured BEV resize")
+    p.add_argument("--encoder-pool-size", type=int, default=4,
+                   help="Encoder adaptive spatial pool side length; 8 retains more map geometry")
+    p.add_argument("--reconstruction-edge-weight", type=float, default=0.0,
+                   help="Extra L1 loss on horizontal/vertical image gradients")
     p.add_argument("--e2e", action="store_true",
                    help="End-to-end: train WM+AC jointly in Phase 2 (skip Phase 3)")
     p.add_argument("--dapo", action="store_true",
@@ -229,6 +233,8 @@ def main():
     cfg.rssm_moe_load_balance_weight = args.rssm_moe_lb_weight
     cfg.bev_downsample = args.bev_downsample
     cfg.cnn_factor = args.cnn_factor
+    cfg.encoder_pool_size = args.encoder_pool_size
+    cfg.reconstruction_edge_weight = args.reconstruction_edge_weight
     if cfg.bev_downsample in ("cnn", "unshuffle"):
         if cfg.preload_data:
             print("[Main] WARNING: --preload disabled for CNN/unshuffle mode "
