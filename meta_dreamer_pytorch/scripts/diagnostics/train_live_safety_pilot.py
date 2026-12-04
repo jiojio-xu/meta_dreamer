@@ -41,11 +41,18 @@ def main():
     parser.add_argument('--stride', type=int, default=5)
     parser.add_argument('--epochs', type=int, default=50)
     parser.add_argument('--seed', type=int, default=42)
+    parser.add_argument('--device', choices=('auto', 'cpu', 'cuda'), default='auto')
+    parser.add_argument('--exclude-jobs', type=Path, help='Optional JSON array of job IDs, applied before grouping')
     args = parser.parse_args()
     random.seed(args.seed); np.random.seed(args.seed); torch.manual_seed(args.seed)
     rows = json.loads(args.batch_summary.read_text())['rows']
     if any(r['status'] not in ('completed', 'resumed') for r in rows):
         raise ValueError('failed or incomplete rollouts; do not silently drop them')
+    excluded = set(json.loads(args.exclude_jobs.read_text())) if args.exclude_jobs else set()
+    available = {r['job']['job_id'] for r in rows}
+    if not excluded <= available:
+        raise ValueError(f'unknown excluded jobs: {sorted(excluded - available)}')
+    rows = [r for r in rows if r['job']['job_id'] not in excluded]
     X, Y, groups, episodes, times = [], [], [], [], []
     collisions_by_job = {}
     for row in rows:
@@ -86,7 +93,7 @@ def main():
         raise ValueError('insufficient independent collision episodes for grouped pilot validation')
     mean = X[train].mean(0); scale = X[train].std(0); scale[scale < 1e-5] = 1
     Xn = (X - mean) / scale
-    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    device = torch.device(('cuda' if torch.cuda.is_available() else 'cpu') if args.device == 'auto' else args.device)
     model = nn.Sequential(nn.Linear(len(FEATURES), 32), nn.ReLU(), nn.Linear(32, 16), nn.ReLU(), nn.Linear(16, 1)).to(device)
     weights = min(float((Y[train] == 0).sum() / max(1, (Y[train] == 1).sum())), 20.0)
     criterion = nn.BCEWithLogitsLoss(pos_weight=torch.tensor(weights, device=device))
@@ -131,6 +138,7 @@ def main():
                'label': f'collision within next {args.horizon} simulator frames; incomplete noncollision horizons excluded',
                'feature_names': FEATURES, 'ttc_sidecars': str(args.ttc_sidecar_dir) if args.ttc_sidecar_dir else None,
                'seed': args.seed, 'group': 'location_id + recording_id', 'split_seed': candidate_seed,
+               'excluded_jobs': sorted(excluded),
                'train_groups': sorted(set(groups[train].tolist())), 'validation_groups': sorted(set(groups[val].tolist())),
                'train_frames': len(train), 'validation_frames': len(val),
                'train_positive_frames': int(Y[train].sum()), 'validation_positive_frames': int(Y[val].sum()),
