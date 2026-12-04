@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "purpose": "single semantic success, safety and world-model evaluation contract for exiD ramp-to-mainline experiments",
+  "episode_scope": "from a verified separated on-ramp start to first stable entry into the main carriageway; later mainline lane changes are out of scope",
+  "semantic_states": ["ramp", "merge_corridor", "mainline", "success", "collision", "out_of_road", "timeout"],
+  "success": {
+    "definition": "the ego has left the ramp/corridor and remains in any map-classified mainline lane for 25 consecutive simulator steps, without collision or out_of_road before confirmation",
+    "stable_mainline_steps": 25,
+    "requires_same_lane_id": false,
+    "excludes": ["reference-clock arrival", "lane-drop traversal", "legacy done/reward"]
+  },
+  "terminal_precedence": ["collision", "out_of_road", "success", "timeout"],
+  "safety": {
+    "ttc_validity": "same-direction selected neighbour, positive closing speed, and laterally overlapping vehicle envelopes",
+    "safe_ttc_s": 3.0,
+    "critical_ttc_s": 1.5,
+    "report": ["collision_rate", "out_of_road_rate", "critical_ttc_exposure_rate", "minimum_valid_ttc_s"]
+  },
+  "efficiency": {
+    "report": ["semantic_success_rate", "steps_to_first_mainline", "steps_to_confirmed_success", "timeout_rate", "corridor_progress"]
+  },
+  "comfort": {
+    "report": ["mean_action_l2", "action_delta_l2", "longitudinal_jerk", "lateral_acceleration"]
+  },
+  "world_model": {
+    "primary": ["phase_macro_f1", "progress_mae_m", "speed_mae_mps", "key_neighbour_state_mae", "valid_ttc_risk_auprc", "collision_risk_auprc"],
+    "secondary": ["short_horizon_open_loop_state_error", "calibration_brier_score"],
+    "not_primary": ["rgb_mse", "posterior_reconstruction_loss"]
+  },
+  "aggregation": {
+    "primary_splits": {"train": [0, 2, 4, 5, 6], "validation": [1], "test": [3]},
+    "stratify_by": ["location_id", "within_location_density_bin"],
+    "confidence_interval": "bootstrap complete episodes grouped by location_id and recording_id",
+    "unit_of_analysis": "episode; never individual frames or action perturbations from the same sample"
+  }
+}
