@@ -352,7 +352,7 @@ class WorldModel(nn.Module):
         """
         Compute all world model losses for one training step.
 
-        Decoder mode:      reconstruction MSE in symlog space
+        Decoder mode:      reconstruction L1/MSE in symlog space
         Decoder-free mode: Barlow Twins temporal alignment on RSSM features
         Topology-Guided:   + merge-phase classification on RSSM features
         Speed prediction:  + ego speed regression from RSSM features
@@ -399,7 +399,12 @@ class WorldModel(nn.Module):
             recon = self.decoder(features.reshape(-1, features.shape[-1]))
             recon = recon.reshape(seq_len, batch, *obs_seq.shape[2:])
             obs_symlog = torch.sign(obs_seq.float()) * torch.log1p(torch.abs(obs_seq.float()))
-            rec_loss = F.mse_loss(recon, obs_symlog)
+            if getattr(self.config, "reconstruction_loss", "l1") == "l1":
+                rec_loss = F.l1_loss(recon, obs_symlog)
+            elif self.config.reconstruction_loss == "mse":
+                rec_loss = F.mse_loss(recon, obs_symlog)
+            else:
+                raise ValueError(f"Unknown reconstruction loss: {self.config.reconstruction_loss}")
             barlow_loss = torch.tensor(0.0, device=device)
         else:
             rec_loss = torch.tensor(0.0, device=device)

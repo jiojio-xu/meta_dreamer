@@ -50,6 +50,9 @@ class Config:
 
     # --- Decoder ---
     use_decoder: bool = True    # Set False for decoder-free mode
+    # MSE averages uncertain vehicle locations into blurry blobs. L1 preserves
+    # BEV lane/vehicle edges better; old checkpoints retain their own state.
+    reconstruction_loss: str = "l1"  # "l1" | "mse"
     barlow_lambda: float = 0.005  # Barlow Twins weight (decoder-free only)
     barlow_k: int = 1           # Temporal offset for Barlow alignment
 

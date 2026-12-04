@@ -187,7 +187,11 @@ class BEVDecoder(nn.Module):
         self.output_size = output_size
         self.symlog = Symlog()
 
-        channels = [depth * m for m in [4, 4, 3, 2]]  # [256, 256, 192, 128]
+        # Four native ×2 stages exactly invert the encoder's ×16 spatial
+        # reduction. The prior three-stage decoder emitted half resolution
+        # and bilinearly enlarged it, visibly blurring sparse lane markings
+        # and vehicles in every reconstruction.
+        channels = [depth * m for m in [4, 4, 3, 2, 1]]  # 256→256→192→128→64
         kernel_size = 5
 
         spatial = output_size // (2 ** 4)

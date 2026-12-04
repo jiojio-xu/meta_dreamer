@@ -69,6 +69,8 @@ def parse_args():
     p.add_argument("--kl-beta", type=float, default=1.0)
     p.add_argument("--use-decoder", type=lambda x: x.lower() in ("true", "1", "yes"),
                    default=None, help="Use pixel decoder (True) or decoder-free (False)")
+    p.add_argument("--reconstruction-loss", choices=["l1", "mse"], default="l1",
+                   help="Pixel decoder loss; L1 better preserves sparse BEV edges")
     p.add_argument("--barlow-lambda", type=float, default=0.005,
                    help="Barlow Twins loss weight (decoder-free only)")
     p.add_argument("--barlow-k", type=int, default=1,
@@ -194,6 +196,7 @@ def main():
     cfg.train_phase = args.phase
     if args.use_decoder is not None:
         cfg.use_decoder = args.use_decoder
+    cfg.reconstruction_loss = args.reconstruction_loss
     cfg.barlow_lambda = args.barlow_lambda
     cfg.barlow_k = args.barlow_k
     cfg.preload_data = args.preload
