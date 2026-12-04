@@ -121,7 +121,8 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
         progress_speed_gain: float, progress_speed_cap: float,
         sequence_dir: Path | None, sequence_image_size: int, sequence_stride: int,
         perturb_anchor: str, perturb_duration_steps: int,
-        perturb_steer_delta: float, perturb_throttle_delta: float, capture_safety: bool = False) -> dict:
+        perturb_steer_delta: float, perturb_throttle_delta: float, capture_safety: bool = False,
+        capture_contacts: bool = False) -> dict:
     # Import after PYTHONPATH is established so this file can be run both from
     # the repository and an offline git bundle clone on the GPU server.
     from metadrive.component.sensors.rgb_camera import RGBCamera
@@ -265,10 +266,75 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
     video_frames = 0
     reference_offset = np.zeros(2, dtype=np.float64)
     end_reason = "reference_exhausted"
+    contact_events = []
+    contact_step = -1
+    callback_handle = None
     try:
         env.set_scenario(scenario)
         env.reset()
         ego = env.agent
+        if capture_contacts:
+            from panda3d.core import PythonCallbackObject
+            from metadrive.constants import MetaDriveType
+            from metadrive.engine.core.collision_callback import collision_callback
+            from metadrive.utils.utils import get_object_from_node
+
+            def record_contact(contact, source):
+                nodes = (contact.getNode0(), contact.getNode1())
+                for i in range(2):
+                    if nodes[i] != ego.chassis.node():
+                        continue
+                    other_node = nodes[1-i]
+                    node_name = other_node.getName()
+                    if node_name not in (MetaDriveType.VEHICLE, MetaDriveType.BUILDING, MetaDriveType.INVISIBLE_WALL,
+                                         MetaDriveType.CYCLIST, MetaDriveType.PEDESTRIAN) and not MetaDriveType.is_traffic_object(node_name):
+                        continue
+                    try:
+                        other = get_object_from_node(other_node)
+                        name = getattr(other, 'name', None)
+                        manager = env.engine.traffic_manager
+                        scenario_id = manager._obj_id_to_scenario_id.get(name)
+                        replay_velocity = None
+                        replay_step = None
+                        if name is not None and env.engine.has_policy(name, ReplayTrafficParticipantPolicy):
+                            policy = env.engine.get_policy(name)
+                            replay_step = int(policy.episode_step)
+                            if replay_step < len(policy.traj_info) and policy.traj_info[replay_step] is not None:
+                                replay_velocity = [float(v) for v in policy.traj_info[replay_step]['velocity'][:2]]
+                        event = {'step': contact_step, 'source': source, 'node_type': other_node.getName(),
+                                 'object_name': str(name) if name is not None else None,
+                                 'scenario_id': str(scenario_id) if scenario_id is not None else None,
+                                 'object_class': type(other).__name__ if other is not None else None,
+                                 'ego_position_m': [float(v) for v in ego.position[:2]],
+                                 'ego_velocity_mps': [float(v) for v in ego.velocity[:2]],
+                                 'ego_heading_rad': float(ego.heading_theta),
+                                 'other_position_m': [float(v) for v in other.position[:2]] if other is not None and hasattr(other, 'position') else None,
+                                 'other_heading_rad': float(other.heading_theta) if other is not None and hasattr(other, 'heading_theta') else None,
+                                 'other_dimensions_m': [float(other.LENGTH), float(other.WIDTH)] if other is not None and hasattr(other, 'LENGTH') and hasattr(other, 'WIDTH') else None,
+                                 'other_replay_step': replay_step, 'other_replay_velocity_mps': replay_velocity}
+                        contact_events.append(event)
+                    except Exception as exc:
+                        contact_events.append({'step': contact_step, 'capture_error': repr(exc)})
+
+            def audited_callback(contact):
+                # Preserve MetaDrive's original flags and collision behavior.
+                collision_callback(contact)
+                record_contact(contact, 'contact_added_callback')
+
+            original_state_check = ego._state_check
+
+            def audited_state_check():
+                result = original_state_check()
+                # MetaDrive also detects persistent contacts by querying both
+                # worlds. Query at this same point before managers move actors.
+                for world in (env.engine.physics_world.static_world, env.engine.physics_world.dynamic_world):
+                    for contact in world.contactTest(ego.chassis.node(), True).getContacts():
+                        record_contact(contact, 'state_check_contact_test')
+                return result
+
+            ego._state_check = audited_state_check
+            callback_handle = PythonCallbackObject(audited_callback)
+            env.engine.physics_world.dynamic_world.setContactAddedCallback(callback_handle)
         # Bullet may initialize a vehicle below z=0 for a scenario map.  Keep
         # this correction identical to the verified replay renderer.
         position = ego.position
@@ -288,6 +354,7 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
                             perturb_steer_delta=perturb_steer_delta,
                             perturb_throttle_delta=perturb_throttle_delta)
         for step in range(horizon):
+            contact_step = step
             observation, reward, terminated, truncated, info = env.step([0.0, 0.0])
             del observation
             position = np.asarray(ego.position[:2], dtype=np.float64)
@@ -305,6 +372,7 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
                 "on_lane": bool(getattr(ego, "on_lane", False)),
                 "action": last_action.tolist(),
                 "collision": bool(info.get("crash", False) or info.get("crash_vehicle", False)),
+                "collision_flags": {key: bool(info.get(key, False)) for key in ('crash', 'crash_vehicle', 'crash_object', 'crash_human', 'crash_building', 'crash_sidewalk')},
                 "out_of_road": bool(info.get("out_of_road", False) and not getattr(ego, "on_lane", False)),
                 "environment_reward": float(reward),
                 "perturbation_active": last_perturbation_active,
@@ -499,6 +567,9 @@ def run(item: dict, data_dir: Path, out_dir: Path, lookahead_m: float, max_steps
         "end_reason": end_reason,
         "reached_reference_stable_entry": reached_reference_entry,
         "collision": any(row["collision"] for row in records),
+        "collision_flags_last_step": records[-1]['collision_flags'] if records else {},
+        "contact_capture_enabled": capture_contacts,
+        "contact_events": contact_events if capture_contacts else None,
         "out_of_road": any(row["out_of_road"] for row in records),
         "mean_position_error_m": float(np.mean(arrays["position_error_m"])) if records else None,
         "p95_position_error_m": float(np.quantile(arrays["position_error_m"], 0.95)) if records else None,
@@ -542,6 +613,7 @@ def main() -> None:
     parser.add_argument("--perturb-steer-delta", type=float, default=0.0)
     parser.add_argument("--perturb-throttle-delta", type=float, default=0.0)
     parser.add_argument("--capture-safety", action="store_true", help="Record synchronized simulator ego and replay-traffic safety state")
+    parser.add_argument("--capture-contacts", action="store_true", help="Record Bullet contact callbacks involving the ego vehicle")
     args = parser.parse_args()
     if args.sequence_image_size <= 0 or args.sequence_stride <= 0:
         raise ValueError("sequence-image-size and sequence-stride must both be positive")
@@ -554,7 +626,7 @@ def main() -> None:
                  args.progress_speed_gain, args.progress_speed_cap,
                  args.export_sequence_dir, args.sequence_image_size, args.sequence_stride,
                  args.perturb_anchor, args.perturb_duration_steps,
-                 args.perturb_steer_delta, args.perturb_throttle_delta, args.capture_safety)
+                 args.perturb_steer_delta, args.perturb_throttle_delta, args.capture_safety, args.capture_contacts)
     print(json.dumps(result, ensure_ascii=False))
 
 

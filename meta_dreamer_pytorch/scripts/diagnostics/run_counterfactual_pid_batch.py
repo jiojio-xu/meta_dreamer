@@ -46,6 +46,7 @@ def main() -> None:
     parser.add_argument("--progress-speed-gain", type=float, default=0.15)
     parser.add_argument("--progress-speed-cap", type=float, default=2.0)
     parser.add_argument("--capture-safety", action="store_true")
+    parser.add_argument("--capture-contacts", action="store_true")
     args = parser.parse_args()
 
     spec = read(args.jobs)
@@ -72,6 +73,8 @@ def main() -> None:
             ]
             if args.capture_safety:
                 command.append("--capture-safety")
+            if args.capture_contacts:
+                command.append("--capture-contacts")
             began = time.time()
             result = subprocess.run(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             (job_dir / "runner.log").write_text(result.stdout, encoding="utf-8")
