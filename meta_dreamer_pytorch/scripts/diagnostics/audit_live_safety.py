@@ -11,12 +11,13 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument('--batch-summary', type=Path, required=True)
     p.add_argument('--rollout-dir', type=Path, required=True)
-    p.add_argument('--baseline-batch', type=Path, required=True)
+    p.add_argument('--baseline-batch', type=Path, help='Optional independent replay for reproducibility comparison')
     p.add_argument('--ttc-sidecar-dir', type=Path)
     p.add_argument('--output', type=Path, required=True)
     args = p.parse_args()
     batch = json.loads(args.batch_summary.read_text())
-    baseline = {r['job']['job_id']: r for r in json.loads(args.baseline_batch.read_text())['rows']}
+    baseline = ({r['job']['job_id']: r for r in json.loads(args.baseline_batch.read_text())['rows']}
+                if args.baseline_batch else None)
     records = []
     for row in batch['rows']:
         if row['status'] not in ('completed', 'resumed'):
@@ -34,7 +35,7 @@ def main():
             end = int(collision[0]) if len(collision) else n-1
             record = {'job_id': job['job_id'], 'sample_id': job['sample_id'], 'location_id': job['location_id'],
                       'recording_id': summary['sample']['recording_id'], 'collision': bool(len(collision)),
-                      'prior_collision': bool(baseline[job['job_id']]['summary']['collision']),
+                      'prior_collision': bool(baseline[job['job_id']]['summary']['collision']) if baseline is not None else None,
                       'collision_step': int(collision[0]) if len(collision) else None, 'steps': n,
                       'minimum_traffic_count': int(z['safety_traffic_count'].min()),
                       'maximum_traffic_count': int(z['safety_traffic_count'].max())}
@@ -56,7 +57,7 @@ def main():
                'summary': {'completed': len(records), 'collisions': len(collisions),
                            'collision_tracks': len({r['sample_id'] for r in collisions}),
                            'collision_by_location': dict(counts),
-                           'outcome_disagreements': sum(r['collision'] != r['prior_collision'] for r in records),
+                           'outcome_disagreements': sum(r['collision'] != r['prior_collision'] for r in records) if baseline is not None else None,
                            'collision_1d_warning_2s': sum(r['long_critical_before_collision_2s'] for r in collisions),
                            'collision_2d_warning_2s': sum(r['swept_critical_before_collision_2s'] for r in collisions),
                            'noncollision_episodes_with_2d_critical': sum(not r['collision'] and r['swept_critical_frames'] > 0 for r in records)},
