@@ -10,10 +10,11 @@ from pathlib import Path
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from matplotlib import font_manager
 from matplotlib.lines import Line2D
 from matplotlib.patches import Polygon, Patch
 import numpy as np
+
+from scientific_fonts import configure_fonts, DEFAULT_ZH_FONT, DEFAULT_EN_FONT
 
 
 def roads(path, runtime):
@@ -43,12 +44,10 @@ def main():
     ap.add_argument('--map-dir', type=Path, required=True)
     ap.add_argument('--ttc-sidecar-dir', type=Path)
     ap.add_argument('--output-dir', type=Path, required=True)
-    ap.add_argument('--font', type=Path)
+    ap.add_argument('--zh-font', type=Path, default=DEFAULT_ZH_FONT)
+    ap.add_argument('--en-font', type=Path, default=DEFAULT_EN_FONT)
     args = ap.parse_args()
-    if args.font:
-        font_manager.fontManager.addfont(str(args.font))
-        plt.rcParams['font.family'] = font_manager.FontProperties(fname=str(args.font)).get_name()
-    plt.rcParams['axes.unicode_minus'] = False
+    font_names = configure_fonts(args.zh_font, args.en_font)
     batch = json.loads(args.batch_summary.read_text())
     selected = [r for r in batch['rows'] if r['status'] in ('completed', 'resumed') and r['summary']['collision']]
     args.output_dir.mkdir(parents=True, exist_ok=True)
@@ -61,7 +60,8 @@ def main():
                 'failed_jobs': sum(r['status'] not in ('completed','resumed') for r in batch['rows']),
                 'ttc_contract': '1D current lateral-overlap / 2D constant-velocity fixed-heading, both 10 s horizon; missing is not zero',
                 'frame_alignment': 'raw_frame is reference frame; sampled replay traffic at loc0/2/4/5/6 corresponds to raw_frame+1',
-                'figure_schema': 'live_collision_audit_v2_contact', 'jobs': [r['job']['job_id'] for r in selected],
+                'figure_schema': 'live_collision_audit_v2_contact', 'fonts': font_names,
+                'jobs': [r['job']['job_id'] for r in selected],
                 'unresolved_review_ids': [r['job']['job_id'] for r in selected], 'figures': []}
     for start in range(0, len(selected), 3):
         group = selected[start:start+3]

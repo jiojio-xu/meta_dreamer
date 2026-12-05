@@ -17,6 +17,21 @@ FEATURES = ['ego_speed', 'steer', 'throttle', 'front_present', 'front_gap', 'fro
             'swept_ttc_valid', 'swept_ttc', 'overlap']
 
 
+def supervised_steps(n, collision_step, success_step, horizon, stride):
+    """Yield only inputs whose full future is observed before task termination."""
+    if success_step is not None and not 0 <= success_step < n:
+        raise ValueError(f'invalid semantic success step {success_step} for {n} frames')
+    end = success_step if success_step is not None and (collision_step is None or success_step < collision_step) else n - 1
+    event = collision_step if collision_step is not None and collision_step <= end else None
+    for t in range(0, end + 1, stride):
+        if event is not None and t >= event:
+            continue
+        positive = event is not None and t < event <= t + horizon
+        if not positive and t + horizon > end:
+            continue
+        yield t, int(positive)
+
+
 def features(z, swept_override):
     speed = np.linalg.norm(z['safety_ego_velocity'], axis=1)
     cols = [np.clip(speed, 0, 50), z['action'][:, 0], z['action'][:, 1]]
@@ -43,6 +58,8 @@ def main():
     parser.add_argument('--seed', type=int, default=42)
     parser.add_argument('--device', choices=('auto', 'cpu', 'cuda'), default='auto')
     parser.add_argument('--exclude-jobs', type=Path, help='Optional JSON array of job IDs, applied before grouping')
+    parser.add_argument('--semantic-evaluation', type=Path,
+                        help='Censor each episode at verified merge completion; required for merge-task risk claims')
     args = parser.parse_args()
     random.seed(args.seed); np.random.seed(args.seed); torch.manual_seed(args.seed)
     rows = json.loads(args.batch_summary.read_text())['rows']
@@ -53,8 +70,21 @@ def main():
     if not excluded <= available:
         raise ValueError(f'unknown excluded jobs: {sorted(excluded - available)}')
     rows = [r for r in rows if r['job']['job_id'] not in excluded]
+    semantic = None
+    if args.semantic_evaluation:
+        evaluated = json.loads(args.semantic_evaluation.read_text())
+        semantic = {}
+        for record in evaluated['records']:
+            job_id = record['job_id']
+            if job_id in semantic:
+                raise ValueError(f'duplicate semantic evaluation job: {job_id}')
+            semantic[job_id] = record
+        missing = {r['job']['job_id'] for r in rows} - semantic.keys()
+        if missing:
+            raise ValueError(f'missing semantic evaluation jobs: {sorted(missing)[:5]}')
     X, Y, groups, episodes, times = [], [], [], [], []
     collisions_by_job = {}
+    post_success_collision_jobs = []
     for row in rows:
         job, summary = row['job'], row['summary']
         if job['split'] != 'train' or int(job['location_id']) not in (0, 2, 4, 5, 6):
@@ -70,17 +100,21 @@ def main():
                 swept = z['safety_swept_ttc']
             x = features(z, swept); coll = np.flatnonzero(z['collision']); n = len(x)
         event = int(coll[0]) if len(coll) else None
-        collisions_by_job[job['job_id']] = event is not None
+        success_step = None
+        if semantic is not None:
+            record = semantic[job['job_id']]
+            if record['sample_id'] != job['sample_id'] or int(record['location_id']) != int(job['location_id']):
+                raise ValueError(f'semantic evaluation identity mismatch: {job["job_id"]}')
+            if record['first_terminal_step'] != event:
+                raise ValueError(f'semantic evaluation collision mismatch: {job["job_id"]}')
+            success_step = record['confirmed_success_step']
+        task_collision = event is not None and (success_step is None or event <= success_step)
+        collisions_by_job[job['job_id']] = task_collision
+        if event is not None and not task_collision:
+            post_success_collision_jobs.append(job['job_id'])
         group = f"loc{job['location_id']}_rec{summary['sample']['recording_id']}"
-        for t in range(0, n, args.stride):
-            # Only a complete future horizon or an observed future collision is
-            # labelled. The collision frame itself is never an input target.
-            positive = event is not None and t < event <= t + args.horizon
-            if event is not None and t >= event:
-                continue
-            if not positive and t + args.horizon >= n:
-                continue
-            X.append(x[t]); Y.append(int(positive)); groups.append(group); episodes.append(job['job_id']); times.append(t)
+        for t, label in supervised_steps(n, event, success_step, args.horizon, args.stride):
+            X.append(x[t]); Y.append(label); groups.append(group); episodes.append(job['job_id']); times.append(t)
     X, Y, groups, episodes, times = np.asarray(X), np.asarray(Y, dtype=np.int64), np.asarray(groups), np.asarray(episodes), np.asarray(times)
     if not len(X) or not np.isfinite(X).all():
         raise ValueError('no finite features')
@@ -133,9 +167,12 @@ def main():
         bool(np.any(score[episodes[val] == job] >= 0.5)) for job in negative_jobs])) if negative_jobs else None
     metrics['validation_collision_episodes'] = len(positive_jobs)
     metrics['validation_noncollision_episodes'] = len(negative_jobs)
-    payload = {'schema_version': 1, 'kind': 'preliminary_grouped_collision_forecast',
-               'warning': 'training locations only, held-out recordings; not loc1/loc3 final evaluation; small positive count; uncalibrated',
-               'label': f'collision within next {args.horizon} simulator frames; incomplete noncollision horizons excluded',
+    payload = {'schema_version': 2, 'kind': 'preliminary_grouped_collision_forecast',
+               'warning': 'training locations only, held-out recordings; not loc1/loc3 final evaluation; small positive count; uncalibrated; fixed replay traffic',
+               'label': f'collision within next {args.horizon} simulator frames; future windows censored at observed semantic success or incomplete rollout end',
+               'risk_scope': 'pre_semantic_merge' if semantic is not None else 'full_pid_reference_diagnostic_only',
+               'semantic_evaluation': str(args.semantic_evaluation) if args.semantic_evaluation else None,
+               'excluded_post_success_collision_jobs': sorted(post_success_collision_jobs),
                'feature_names': FEATURES, 'ttc_sidecars': str(args.ttc_sidecar_dir) if args.ttc_sidecar_dir else None,
                'seed': args.seed, 'group': 'location_id + recording_id', 'split_seed': candidate_seed,
                'excluded_jobs': sorted(excluded),
